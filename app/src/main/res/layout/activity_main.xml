@@ -1,165 +1,180 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#020617"
-    android:orientation="vertical"
-    android:padding="14dp">
+    android:layout_height="match_parent">
 
-    <!-- Thanh trạng thái & nút điều khiển -->
+    <!-- Ảnh nền toàn màn hình -->
+    <ImageView
+        android:id="@+id/ivWallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Hình nền ứng dụng"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_main" />
+
+    <!-- Lớp phủ tối nhẹ giúp chữ trắng dễ đọc trên mọi loại ảnh -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#0F172A"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="10dp">
-
-        <View
-            android:id="@+id/statusDot"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_marginEnd="8dp"
-            android:background="@android:drawable/presence_offline" />
-
-        <TextView
-            android:id="@+id/tvStatusBadge"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Chờ kích hoạt"
-            android:textColor="#E2E8F0"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnFontDown"
-            android:layout_width="44dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="6dp"
-            android:backgroundTint="#1E293B"
-            android:padding="0dp"
-            android:text="A-"
-            android:textColor="#E2E8F0"
-            android:textSize="13sp" />
-
-        <Button
-            android:id="@+id/btnFontUp"
-            android:layout_width="44dp"
-            android:layout_height="40dp"
-            android:backgroundTint="#1E293B"
-            android:padding="0dp"
-            android:text="A+"
-            android:textColor="#E2E8F0"
-            android:textSize="13sp" />
-    </LinearLayout>
-
-    <!-- Hàng nút tác vụ nhanh -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/btnToggleMic"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1.4"
-            android:backgroundTint="#10B981"
-            android:text="Bắt đầu đọc"
-            android:textColor="#020617"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnCopy"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:backgroundTint="#1E293B"
-            android:text="Sao chép"
-            android:textColor="#F8FAFC"
-            android:textSize="13sp" />
-
-        <Button
-            android:id="@+id/btnClearAll"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_weight="1"
-            android:backgroundTint="#1E293B"
-            android:text="Xóa hết"
-            android:textColor="#FDA4AF"
-            android:textSize="13sp" />
-    </LinearLayout>
-
-    <!-- Khung thông báo trạng thái / cảnh báo -->
-    <TextView
-        android:id="@+id/tvNotice"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="#451A03"
-        android:padding="10dp"
-        android:textColor="#FDE68A"
-        android:textSize="13sp"
-        android:visibility="gone" />
-
-    <!-- Khung hiển thị & sửa trực tiếp -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="10dp"
-        android:layout_weight="1"
-        android:background="#0F172A"
+        android:layout_height="match_parent"
+        android:background="#B3020617"
         android:orientation="vertical"
         android:padding="14dp">
 
-        <EditText
-            android:id="@+id/etContent"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:gravity="top|start"
-            android:hint="Bấm &quot;Bắt đầu đọc&quot; và nói tiếng Việt, hoặc chạm vào đây để gõ/sửa trực tiếp bằng bàn phím."
-            android:inputType="textMultiLine|textCapSentences"
-            android:lineSpacingMultiplier="1.35"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#64748B"
-            android:textSize="22sp" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="#1E293B" />
-
+        <!-- Thanh trạng thái & chỉnh cỡ chữ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:background="#CC0F172A"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp">
+
+            <View
+                android:id="@+id/statusDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginEnd="8dp"
+                android:background="@android:drawable/presence_offline" />
 
             <TextView
-                android:id="@+id/tvWordCount"
+                android:id="@+id/tvStatusBadge"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Số từ: 0"
-                android:textColor="#94A3B8"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/tvLastAction"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="#34D399"
-                android:textSize="12sp"
+                android:text="Chờ kích hoạt"
+                android:textColor="#E2E8F0"
+                android:textSize="14sp"
                 android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnFontDown"
+                android:layout_width="44dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:backgroundTint="#1E293B"
+                android:padding="0dp"
+                android:text="A-"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnFontUp"
+                android:layout_width="44dp"
+                android:layout_height="40dp"
+                android:backgroundTint="#1E293B"
+                android:padding="0dp"
+                android:text="A+"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Hàng nút tác vụ nhanh -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnToggleMic"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1.4"
+                android:backgroundTint="#10B981"
+                android:text="Bắt đầu đọc"
+                android:textColor="#020617"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnCopy"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:backgroundTint="#CC1E293B"
+                android:text="Sao chép"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnClearAll"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:backgroundTint="#CC1E293B"
+                android:text="Xóa hết"
+                android:textColor="#FDA4AF"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Khung thông báo trạng thái / cảnh báo -->
+        <TextView
+            android:id="@+id/tvNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#E6451A03"
+            android:padding="10dp"
+            android:textColor="#FDE68A"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- Khung hiển thị & sửa trực tiếp -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="10dp"
+            android:layout_weight="1"
+            android:background="#CC0F172A"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <EditText
+                android:id="@+id/etContent"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:gravity="top|start"
+                android:hint="Bấm &quot;Bắt đầu đọc&quot; và nói tiếng Việt, hoặc chạm vào đây để gõ/sửa trực tiếp bằng bàn phím."
+                android:inputType="textMultiLine|textCapSentences"
+                android:lineSpacingMultiplier="1.35"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="22sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="#334155" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvWordCount"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Số từ: 0"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvLastAction"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#34D399"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>
