@@ -11,7 +11,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="top|start"
-        android:hint="Nói để nhập văn bản...\n- 'Xóa': xóa 1 từ\n- 'Xóa tất cả': xóa hết\n- 'Đưa lên': chép & mở Gemini"
+        android:hint="Nói để nhập văn bản...\n- 'Xóa': xóa 1 từ\n- 'Xóa tất cả': xóa hết\n- 'Đưa lên': chép &amp; mở Gemini"
         android:textSize="20sp" />
 
     <Button
