@@ -27,7 +27,9 @@ class MainActivity : ComponentActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var shouldListen = false
     private var isEngineActive = false
+    private var isFinalizing = false
     private var baseTextBeforeUtterance = ""
+    private var lastPartialText = ""
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,12 +56,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun initSpeechRecognizer() {
-        speechRecognizer?.destroy()
+        try {
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+        } catch (_: Exception) {
+        }
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
         speechRecognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
                 runOnUiThread {
                     isEngineActive = true
+                    isFinalizing = false
+                    lastPartialText = ""
                     baseTextBeforeUtterance = etContent.text.toString().trim()
                     btnToggleMic.text = "🎤 Đang nghe... (Nhấn để dừng)"
                 }
@@ -67,7 +75,7 @@ class MainActivity : ComponentActivity() {
 
             override fun onBeginningOfSpeech() {
                 runOnUiThread {
-                    btnToggleMic.text = "🗣️ Đang nhận giọng nói..."
+                    btnToggleMic.text = "🗣️ Đang nói..."
                 }
             }
 
@@ -76,25 +84,48 @@ class MainActivity : ComponentActivity() {
 
             override fun onEndOfSpeech() {
                 runOnUiThread {
-                    btnToggleMic.text = "⏳ Đang chốt câu..."
+                    isFinalizing = true
+                    btnToggleMic.text = "⏳ Đang hiện chữ..."
                 }
             }
 
             override fun onError(error: Int) {
                 runOnUiThread {
                     isEngineActive = false
+                    isFinalizing = false
+                    if (lastPartialText.isNotEmpty() && detectCommand(normalizeCommandText(lastPartialText)) == null) {
+                        val committed = if (baseTextBeforeUtterance.isEmpty()) {
+                            lastPartialText
+                        } else {
+                            "$baseTextBeforeUtterance $lastPartialText"
+                        }
+                        etContent.setText(committed)
+                        etContent.setSelection(committed.length)
+                        baseTextBeforeUtterance = committed
+                        lastPartialText = ""
+                    }
+
                     if (shouldListen) {
-                        val delay = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 500L else 250L
+                        val delay = when (error) {
+                            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 600L
+                            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> 250L
+                            else -> 450L
+                        }
+                        if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
+                            initSpeechRecognizer()
+                        }
                         scheduleRestart(delay)
                     }
                 }
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (isFinalizing) return
                 val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 if (!matches.isNullOrEmpty()) {
                     val partialText = matches[0].trim()
-                    if (partialText.isNotEmpty()) {
+                    if (partialText.isNotEmpty() && partialText != lastPartialText) {
+                        lastPartialText = partialText
                         runOnUiThread {
                             val normalizedPartial = normalizeCommandText(partialText)
                             if (detectCommand(normalizedPartial) == null) {
@@ -114,12 +145,14 @@ class MainActivity : ComponentActivity() {
             override fun onResults(results: Bundle?) {
                 runOnUiThread {
                     isEngineActive = false
+                    isFinalizing = false
+                    lastPartialText = ""
                     val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     if (!matches.isNullOrEmpty()) {
                         handleVoiceCommand(matches[0])
                     }
                     if (shouldListen) {
-                        scheduleRestart(200L)
+                        scheduleRestart(300L)
                     }
                 }
             }
@@ -233,6 +266,10 @@ class MainActivity : ComponentActivity() {
         shouldListen = true
         if (isEngineActive) return
 
+        if (speechRecognizer == null) {
+            initSpeechRecognizer()
+        }
+
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
@@ -246,17 +283,22 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) {
             isEngineActive = false
             initSpeechRecognizer()
-            speechRecognizer?.startListening(intent)
+            try {
+                speechRecognizer?.startListening(intent)
+            } catch (_: Exception) {
+                btnToggleMic.text = "Lỗi micro (Nhấn để thử lại)"
+            }
         }
     }
 
     private fun stopListening() {
         shouldListen = false
         isEngineActive = false
+        isFinalizing = false
         mainHandler.removeCallbacksAndMessages(null)
         btnToggleMic.text = "Đã dừng (Nhấn để nói tiếp)"
         try {
-            speechRecognizer?.stopListening()
+            speechRecognizer?.cancel()
         } catch (_: Exception) {
         }
     }
@@ -272,6 +314,9 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         stopListening()
-        speechRecognizer?.destroy()
+        try {
+            speechRecognizer?.destroy()
+        } catch (_: Exception) {
+        }
     }
 }
