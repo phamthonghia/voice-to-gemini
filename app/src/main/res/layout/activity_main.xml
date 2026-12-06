@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <EditText
+        android:id="@+id/etContent"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="top|start"
+        android:hint="Nói để nhập văn bản...\n- 'Xóa': xóa 1 từ\n- 'Xóa tất cả': xóa hết\n- 'Đưa lên': chép & mở Gemini"
+        android:textSize="20sp" />
+
+    <Button
+        android:id="@+id/btnToggleMic"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:text="Đang lắng nghe..." />
+</LinearLayout>
