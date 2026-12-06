@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 if (isListening) {
                     mainHandler.postDelayed({
                         if (isListening) startListening()
-                    }, 100)
+                    }, 120)
                 }
             }
 
@@ -73,7 +73,8 @@ class MainActivity : ComponentActivity() {
                 val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 if (!matches.isNullOrEmpty()) {
                     val partialText = matches[0].trim()
-                    if (partialText.isNotEmpty() && !isCommand(partialText.lowercase())) {
+                    val normalizedPartial = normalizeCommandText(partialText)
+                    if (partialText.isNotEmpty() && detectCommand(normalizedPartial) == null) {
                         val preview = if (baseTextBeforeUtterance.isEmpty()) {
                             partialText
                         } else {
@@ -100,58 +101,85 @@ class MainActivity : ComponentActivity() {
         })
     }
 
-    private fun isCommand(lowerText: String): Boolean {
-        return lowerText == "xóa" ||
-            lowerText == "xoá" ||
-            lowerText == "xóa tất cả" ||
-            lowerText == "xoá tất cả" ||
-            lowerText == "đưa lên"
+    private fun normalizeCommandText(input: String): String {
+        return input.lowercase()
+            .replace(Regex("[.,!?;:\"'()\\[\\]{}]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    private fun detectCommand(normalized: String): String? {
+        if (normalized.isEmpty()) return null
+        return when {
+            normalized == "xóa tất cả" || normalized == "xoá tất cả" ||
+                normalized.endsWith(" xóa tất cả") || normalized.endsWith(" xoá tất cả") -> "CLEAR_ALL"
+
+            normalized == "đưa lên" || normalized.endsWith(" đưa lên") -> "SEND_GEMINI"
+
+            normalized == "xóa" || normalized == "xoá" ||
+                normalized.endsWith(" xóa") || normalized.endsWith(" xoá") -> "DELETE_WORD"
+
+            else -> null
+        }
     }
 
     private fun handleVoiceCommand(spokenText: String) {
         val cleanText = spokenText.trim()
-        val lowerText = cleanText.lowercase()
+        val normalized = normalizeCommandText(cleanText)
+        val command = detectCommand(normalized)
 
-        when {
-            lowerText == "xóa tất cả" || lowerText == "xoá tất cả" -> {
+        when (command) {
+            "CLEAR_ALL" -> {
                 etContent.setText("")
+                Toast.makeText(this, "Đã xóa tất cả", Toast.LENGTH_SHORT).show()
             }
-            lowerText == "xóa" || lowerText == "xoá" -> {
+
+            "DELETE_WORD" -> {
                 val currentText = baseTextBeforeUtterance
-                if (currentText.isNotEmpty()) {
+                val updated = if (currentText.isNotEmpty()) {
                     val lastSpace = currentText.lastIndexOf(' ')
-                    val updated = if (lastSpace > 0) currentText.substring(0, lastSpace) else ""
-                    etContent.setText(updated)
-                    etContent.setSelection(updated.length)
+                    if (lastSpace > 0) currentText.substring(0, lastSpace) else ""
                 } else {
-                    etContent.setText("")
-                }
-            }
-            lowerText == "đưa lên" -> {
-                etContent.setText(baseTextBeforeUtterance)
-                etContent.setSelection(baseTextBeforeUtterance.length)
-                copyAndOpenGemini(baseTextBeforeUtterance)
-            }
-            else -> {
-                val updated = if (baseTextBeforeUtterance.isEmpty()) {
-                    cleanText
-                } else {
-                    "$baseTextBeforeUtterance $cleanText"
+                    ""
                 }
                 etContent.setText(updated)
                 etContent.setSelection(updated.length)
+                Toast.makeText(this, "Đã xóa 1 từ", Toast.LENGTH_SHORT).show()
+            }
+
+            "SEND_GEMINI" -> {
+                val textToCopy = if (baseTextBeforeUtterance.isNotEmpty()) {
+                    baseTextBeforeUtterance
+                } else {
+                    etContent.text.toString().trim()
+                }
+                etContent.setText(textToCopy)
+                etContent.setSelection(textToCopy.length)
+                copyAndOpenGemini(textToCopy)
+            }
+
+            else -> {
+                if (cleanText.isNotEmpty()) {
+                    val updated = if (baseTextBeforeUtterance.isEmpty()) {
+                        cleanText
+                    } else {
+                        "$baseTextBeforeUtterance $cleanText"
+                    }
+                    etContent.setText(updated)
+                    etContent.setSelection(updated.length)
+                }
             }
         }
     }
 
     private fun copyAndOpenGemini(text: String) {
-        if (text.isEmpty()) {
-            Toast.makeText(this, "Chưa có nội dung để sao chép", Toast.LENGTH_SHORT).show()
-            return
+        if (text.isNotEmpty()) {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("VoiceText", text))
+            Toast.makeText(this, "Đã sao chép & mở Gemini", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Mở Gemini (chưa có chữ để chép)", Toast.LENGTH_SHORT).show()
         }
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("VoiceText", text))
-        Toast.makeText(this, "Đã sao chép!", Toast.LENGTH_SHORT).show()
 
         stopListening()
         val geminiIntent = packageManager.getLaunchIntentForPackage("com.google.android.apps.bard")
