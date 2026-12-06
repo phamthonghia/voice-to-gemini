@@ -54,6 +54,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun appendWithSpace(base: String, addition: String): String {
+        val cleanBase = base.trim()
+        val cleanAdd = addition.trim()
+        return when {
+            cleanBase.isEmpty() -> cleanAdd
+            cleanAdd.isEmpty() -> cleanBase
+            else -> "$cleanBase $cleanAdd"
+        }
+    }
+
     private fun initSpeechRecognizer() {
         try {
             speechRecognizer?.cancel()
@@ -71,24 +81,43 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            override fun onBeginningOfSpeech() {}
+            override fun onBeginningOfSpeech() {
+                lastPartialText = ""
+                runOnUiThread {
+                    btnToggleMic.text = "🗣️ Đang nói..."
+                }
+            }
+
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
+
+            override fun onEndOfSpeech() {
+                val pending = lastPartialText.trim()
+                if (pending.isNotEmpty() && detectCommand(normalizeCommandText(pending)) == null) {
+                    committedText = appendWithSpace(committedText, pending)
+                    lastPartialText = ""
+                    runOnUiThread {
+                        etContent.setText(committedText)
+                    }
+                }
+                runOnUiThread {
+                    btnToggleMic.text = "⏳ Đang chốt..."
+                }
+            }
 
             override fun onError(error: Int) {
                 isEngineActive = false
-                if (lastPartialText.isNotEmpty() && detectCommand(normalizeCommandText(lastPartialText)) == null) {
-                    val merged = if (committedText.isEmpty()) lastPartialText else "$committedText $lastPartialText"
-                    committedText = merged
-                    lastPartialText = ""
+                val pending = lastPartialText.trim()
+                lastPartialText = ""
+                if (pending.isNotEmpty() && detectCommand(normalizeCommandText(pending)) == null) {
+                    committedText = appendWithSpace(committedText, pending)
                     runOnUiThread {
                         etContent.setText(committedText)
                         etContent.setSelection(committedText.length)
                     }
                 }
                 if (shouldListen) {
-                    val delay = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 500L else 200L
+                    val delay = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 500L else 220L
                     if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
                         initSpeechRecognizer()
                     }
@@ -105,7 +134,7 @@ class MainActivity : ComponentActivity() {
                 lastPartialText = partialText
                 if (detectCommand(normalizeCommandText(partialText)) != null) return
 
-                val liveText = if (committedText.isEmpty()) partialText else "$committedText $partialText"
+                val liveText = appendWithSpace(committedText, partialText)
                 runOnUiThread {
                     etContent.setText(liveText)
                 }
@@ -121,7 +150,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 if (shouldListen) {
-                    scheduleRestart(180L)
+                    scheduleRestart(200L)
                 }
             }
 
@@ -196,7 +225,7 @@ class MainActivity : ComponentActivity() {
 
             else -> {
                 if (cleanText.isNotEmpty()) {
-                    committedText = if (committedText.isEmpty()) cleanText else "$committedText $cleanText"
+                    committedText = appendWithSpace(committedText, cleanText)
                     etContent.setText(committedText)
                     etContent.setSelection(committedText.length)
                 }
