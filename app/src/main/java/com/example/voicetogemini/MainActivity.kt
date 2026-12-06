@@ -27,8 +27,7 @@ class MainActivity : ComponentActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var shouldListen = false
     private var isEngineActive = false
-    private var isFinalizing = false
-    private var baseTextBeforeUtterance = ""
+    private var committedText = ""
     private var lastPartialText = ""
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -64,96 +63,65 @@ class MainActivity : ComponentActivity() {
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
         speechRecognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
+                isEngineActive = true
+                lastPartialText = ""
+                committedText = etContent.text.toString().trim()
                 runOnUiThread {
-                    isEngineActive = true
-                    isFinalizing = false
-                    lastPartialText = ""
-                    baseTextBeforeUtterance = etContent.text.toString().trim()
                     btnToggleMic.text = "🎤 Đang nghe... (Nhấn để dừng)"
                 }
             }
 
-            override fun onBeginningOfSpeech() {
-                runOnUiThread {
-                    btnToggleMic.text = "🗣️ Đang nói..."
-                }
-            }
-
+            override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
-
-            override fun onEndOfSpeech() {
-                runOnUiThread {
-                    isFinalizing = true
-                    btnToggleMic.text = "⏳ Đang hiện chữ..."
-                }
-            }
+            override fun onEndOfSpeech() {}
 
             override fun onError(error: Int) {
-                runOnUiThread {
-                    isEngineActive = false
-                    isFinalizing = false
-                    if (lastPartialText.isNotEmpty() && detectCommand(normalizeCommandText(lastPartialText)) == null) {
-                        val committed = if (baseTextBeforeUtterance.isEmpty()) {
-                            lastPartialText
-                        } else {
-                            "$baseTextBeforeUtterance $lastPartialText"
-                        }
-                        etContent.setText(committed)
-                        etContent.setSelection(committed.length)
-                        baseTextBeforeUtterance = committed
-                        lastPartialText = ""
+                isEngineActive = false
+                if (lastPartialText.isNotEmpty() && detectCommand(normalizeCommandText(lastPartialText)) == null) {
+                    val merged = if (committedText.isEmpty()) lastPartialText else "$committedText $lastPartialText"
+                    committedText = merged
+                    lastPartialText = ""
+                    runOnUiThread {
+                        etContent.setText(committedText)
+                        etContent.setSelection(committedText.length)
                     }
-
-                    if (shouldListen) {
-                        val delay = when (error) {
-                            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 600L
-                            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> 250L
-                            else -> 450L
-                        }
-                        if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
-                            initSpeechRecognizer()
-                        }
-                        scheduleRestart(delay)
+                }
+                if (shouldListen) {
+                    val delay = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 500L else 200L
+                    if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
+                        initSpeechRecognizer()
                     }
+                    scheduleRestart(delay)
                 }
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
-                if (isFinalizing) return
                 val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                if (!matches.isNullOrEmpty()) {
-                    val partialText = matches[0].trim()
-                    if (partialText.isNotEmpty() && partialText != lastPartialText) {
-                        lastPartialText = partialText
-                        runOnUiThread {
-                            val normalizedPartial = normalizeCommandText(partialText)
-                            if (detectCommand(normalizedPartial) == null) {
-                                val preview = if (baseTextBeforeUtterance.isEmpty()) {
-                                    partialText
-                                } else {
-                                    "$baseTextBeforeUtterance $partialText"
-                                }
-                                etContent.setText(preview)
-                                etContent.setSelection(preview.length)
-                            }
-                        }
-                    }
+                if (matches.isNullOrEmpty()) return
+                val partialText = matches[0].trim()
+                if (partialText.isEmpty() || partialText == lastPartialText) return
+
+                lastPartialText = partialText
+                if (detectCommand(normalizeCommandText(partialText)) != null) return
+
+                val liveText = if (committedText.isEmpty()) partialText else "$committedText $partialText"
+                runOnUiThread {
+                    etContent.setText(liveText)
                 }
             }
 
             override fun onResults(results: Bundle?) {
-                runOnUiThread {
-                    isEngineActive = false
-                    isFinalizing = false
-                    lastPartialText = ""
-                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    if (!matches.isNullOrEmpty()) {
+                isEngineActive = false
+                lastPartialText = ""
+                val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                if (!matches.isNullOrEmpty()) {
+                    runOnUiThread {
                         handleVoiceCommand(matches[0])
                     }
-                    if (shouldListen) {
-                        scheduleRestart(300L)
-                    }
+                }
+                if (shouldListen) {
+                    scheduleRestart(180L)
                 }
             }
 
@@ -199,31 +167,28 @@ class MainActivity : ComponentActivity() {
 
         when (command) {
             "CLEAR_ALL" -> {
+                committedText = ""
                 etContent.setText("")
-                baseTextBeforeUtterance = ""
                 Toast.makeText(this, "Đã xóa tất cả", Toast.LENGTH_SHORT).show()
             }
 
             "DELETE_WORD" -> {
-                val currentText = baseTextBeforeUtterance
-                val updated = if (currentText.isNotEmpty()) {
-                    val lastSpace = currentText.lastIndexOf(' ')
-                    if (lastSpace > 0) currentText.substring(0, lastSpace) else ""
+                val current = if (committedText.isNotEmpty()) committedText else etContent.text.toString().trim()
+                val updated = if (current.isNotEmpty()) {
+                    val lastSpace = current.lastIndexOf(' ')
+                    if (lastSpace > 0) current.substring(0, lastSpace) else ""
                 } else {
                     ""
                 }
+                committedText = updated
                 etContent.setText(updated)
                 etContent.setSelection(updated.length)
-                baseTextBeforeUtterance = updated
                 Toast.makeText(this, "Đã xóa 1 từ", Toast.LENGTH_SHORT).show()
             }
 
             "SEND_GEMINI" -> {
-                val textToCopy = if (baseTextBeforeUtterance.isNotEmpty()) {
-                    baseTextBeforeUtterance
-                } else {
-                    etContent.text.toString().trim()
-                }
+                val textToCopy = if (committedText.isNotEmpty()) committedText else etContent.text.toString().trim()
+                committedText = textToCopy
                 etContent.setText(textToCopy)
                 etContent.setSelection(textToCopy.length)
                 copyAndOpenGemini(textToCopy)
@@ -231,14 +196,9 @@ class MainActivity : ComponentActivity() {
 
             else -> {
                 if (cleanText.isNotEmpty()) {
-                    val updated = if (baseTextBeforeUtterance.isEmpty()) {
-                        cleanText
-                    } else {
-                        "$baseTextBeforeUtterance $cleanText"
-                    }
-                    etContent.setText(updated)
-                    etContent.setSelection(updated.length)
-                    baseTextBeforeUtterance = updated
+                    committedText = if (committedText.isEmpty()) cleanText else "$committedText $cleanText"
+                    etContent.setText(committedText)
+                    etContent.setSelection(committedText.length)
                 }
             }
         }
@@ -294,7 +254,6 @@ class MainActivity : ComponentActivity() {
     private fun stopListening() {
         shouldListen = false
         isEngineActive = false
-        isFinalizing = false
         mainHandler.removeCallbacksAndMessages(null)
         btnToggleMic.text = "Đã dừng (Nhấn để nói tiếp)"
         try {
