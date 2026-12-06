@@ -8,22 +8,26 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
 
     private lateinit var etContent: EditText
     private lateinit var btnToggleMic: Button
     private var speechRecognizer: SpeechRecognizer? = null
     private var isListening = false
+    private var baseTextBeforeUtterance = ""
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,16 +49,40 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initSpeechRecognizer() {
+        speechRecognizer?.destroy()
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
         speechRecognizer?.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onReadyForSpeech(params: Bundle?) {
+                baseTextBeforeUtterance = etContent.text.toString().trim()
+            }
+
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
 
             override fun onError(error: Int) {
-                if (isListening) startListening()
+                if (isListening) {
+                    mainHandler.postDelayed({
+                        if (isListening) startListening()
+                    }, 150)
+                }
+            }
+
+            override fun onPartialResults(partialResults: Bundle?) {
+                val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                if (!matches.isNullOrEmpty()) {
+                    val partialText = matches[0].trim()
+                    if (partialText.isNotEmpty() && !isCommand(partialText.lowercase())) {
+                        val preview = if (baseTextBeforeUtterance.isEmpty()) {
+                            partialText
+                        } else {
+                            "$baseTextBeforeUtterance $partialText"
+                        }
+                        etContent.setText(preview)
+                        etContent.setSelection(preview.length)
+                    }
+                }
             }
 
             override fun onResults(results: Bundle?) {
@@ -62,36 +90,55 @@ class MainActivity : AppCompatActivity() {
                 if (!matches.isNullOrEmpty()) {
                     handleVoiceCommand(matches[0])
                 }
-                if (isListening) startListening()
+                if (isListening) {
+                    mainHandler.postDelayed({
+                        if (isListening) startListening()
+                    }, 100)
+                }
             }
 
-            override fun onPartialResults(partialResults: Bundle?) {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
+    }
+
+    private fun isCommand(lowerText: String): Boolean {
+        return lowerText == "xóa" ||
+            lowerText == "xoá" ||
+            lowerText == "xóa tất cả" ||
+            lowerText == "xoá tất cả" ||
+            lowerText == "đưa lên"
     }
 
     private fun handleVoiceCommand(spokenText: String) {
         val cleanText = spokenText.trim()
         val lowerText = cleanText.lowercase()
-        val currentText = etContent.text.toString().trim()
 
         when {
             lowerText == "xóa tất cả" || lowerText == "xoá tất cả" -> {
                 etContent.setText("")
             }
             lowerText == "xóa" || lowerText == "xoá" -> {
+                val currentText = baseTextBeforeUtterance
                 if (currentText.isNotEmpty()) {
                     val lastSpace = currentText.lastIndexOf(' ')
                     val updated = if (lastSpace > 0) currentText.substring(0, lastSpace) else ""
                     etContent.setText(updated)
                     etContent.setSelection(updated.length)
+                } else {
+                    etContent.setText("")
                 }
             }
             lowerText == "đưa lên" -> {
-                copyAndOpenGemini(currentText)
+                etContent.setText(baseTextBeforeUtterance)
+                etContent.setSelection(baseTextBeforeUtterance.length)
+                copyAndOpenGemini(baseTextBeforeUtterance)
             }
             else -> {
-                val updated = if (currentText.isEmpty()) cleanText else "$currentText $cleanText"
+                val updated = if (baseTextBeforeUtterance.isEmpty()) {
+                    cleanText
+                } else {
+                    "$baseTextBeforeUtterance $cleanText"
+                }
                 etContent.setText(updated)
                 etContent.setSelection(updated.length)
             }
@@ -120,14 +167,21 @@ class MainActivity : AppCompatActivity() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
         isListening = true
         btnToggleMic.text = "Đang nghe (Nhấn để tạm dừng)"
-        speechRecognizer?.startListening(intent)
+        try {
+            speechRecognizer?.startListening(intent)
+        } catch (_: Exception) {
+            initSpeechRecognizer()
+            speechRecognizer?.startListening(intent)
+        }
     }
 
     private fun stopListening() {
         isListening = false
+        mainHandler.removeCallbacksAndMessages(null)
         btnToggleMic.text = "Đã dừng (Nhấn để tiếp tục nói)"
         speechRecognizer?.stopListening()
     }
@@ -142,6 +196,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        stopListening()
         speechRecognizer?.destroy()
     }
 }
