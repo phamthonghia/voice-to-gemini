@@ -19,20 +19,22 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK & local.properties
-        run: |
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
+      - name: Setup local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Setup Gradle
-        uses: gradle/gradle-build-action@v3
+      - name: Setup Gradle 8.4
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
+          cache-disabled: true
 
-      - name: Ensure Gradle Wrapper exists
+      - name: Generate Gradle Wrapper
         run: |
           gradle wrapper --gradle-version 8.4 --distribution-type bin
           chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
