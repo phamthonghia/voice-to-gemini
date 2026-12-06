@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 if (isListening) {
                     mainHandler.postDelayed({
                         if (isListening) startListening()
-                    }, 150)
+                    }, 100)
                 }
             }
 
@@ -80,7 +80,6 @@ class MainActivity : ComponentActivity() {
                             "$baseTextBeforeUtterance $partialText"
                         }
                         etContent.setText(preview)
-                        etContent.setSelection(preview.length)
                     }
                 }
             }
@@ -93,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 if (isListening) {
                     mainHandler.postDelayed({
                         if (isListening) startListening()
-                    }, 100)
+                    }, 80)
                 }
             }
 
@@ -168,6 +167,9 @@ class MainActivity : ComponentActivity() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 400L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 300L)
         }
         isListening = true
         btnToggleMic.text = "Đang nghe (Nhấn để tạm dừng)"
