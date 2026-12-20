@@ -36,6 +36,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 public class FloatingOverlayService extends Service {
+    public static final String ACTION_UPDATE_TEXT = "action_update_text";
+
     public static final String EXTRA_TEXT = "extra_overlay_text";
     private WindowManager windowManager;
     private View bubbleView, panelView;
