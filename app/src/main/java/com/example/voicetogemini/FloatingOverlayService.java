@@ -1,6 +1,8 @@
 package com.example.voicetogemini;
 
 import android.app.Service;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -33,6 +35,8 @@ public class FloatingOverlayService extends Service {
     private WindowManager.LayoutParams bubbleParams, panelParams;
     private String latestText = "";
     private boolean isPanelVisible = false;
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
@@ -41,6 +45,15 @@ public class FloatingOverlayService extends Service {
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         createBubbleView();
         createPanelView();
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int res = tts.setLanguage(new Locale("vi", "VN"));
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts.setLanguage(Locale.getDefault());
+                }
+                ttsReady = true;
+            }
+        });
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -135,10 +148,22 @@ public class FloatingOverlayService extends Service {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button btnClip = new Button(this);
+        btnClip.setText("Clip");
+        btnClip.setOnClickListener(v -> {
+            String clip = readClipboardText();
+            if (!TextUtils.isEmpty(clip)) { latestText = clip; tvContent.setText(latestText); }
+            else Toast.makeText(this, "Clipboard trống", Toast.LENGTH_SHORT).show();
+        });
+        header.addView(btnClip);
+
         Button btnClose = new Button(this);
         btnClose.setText("Đóng");
         btnClose.setOnClickListener(v -> hidePanel());
-        header.addView(btnClose);
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        closeLp.leftMargin = dp(6);
+        header.addView(btnClose, closeLp);
         container.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -159,20 +184,19 @@ public class FloatingOverlayService extends Service {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         actionsLp.topMargin = dp(10);
 
-        Button btnRefresh = new Button(this);
-        btnRefresh.setText("Lấy clipboard");
-        btnRefresh.setOnClickListener(v -> {
-            String clip = readClipboardText();
-            if (!TextUtils.isEmpty(clip)) { latestText = clip; tvContent.setText(latestText); }
-            else Toast.makeText(this, "Clipboard trống", Toast.LENGTH_SHORT).show();
-        });
-        actions.addView(btnRefresh);
+        Button btnSpeak = new Button(this);
+        btnSpeak.setText("Đọc");
+        LinearLayout.LayoutParams speakLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        speakLp.rightMargin = dp(6);
+        btnSpeak.setOnClickListener(v -> speakCurrentText());
+        actions.addView(btnSpeak, speakLp);
 
         Button btnCopy = new Button(this);
         btnCopy.setText("Sao chép");
         LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        copyLp.leftMargin = dp(8);
+        copyLp.leftMargin = dp(6);
         btnCopy.setOnClickListener(v -> copyCurrentText());
         actions.addView(btnCopy, copyLp);
         container.addView(actions, actionsLp);
@@ -216,9 +240,31 @@ public class FloatingOverlayService extends Service {
         }
     }
 
+    private void speakCurrentText() {
+        String text = tvContent.getText() == null ? "" : tvContent.getText().toString().trim();
+        if (TextUtils.isEmpty(text) || "Chưa có chữ để đọc.".equals(text)) {
+            Toast.makeText(this, "Không có chữ để đọc", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (tts == null || !ttsReady) {
+            Toast.makeText(this, "TTS chưa sẵn sàng", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (tts.isSpeaking()) {
+            tts.stop();
+            return;
+        }
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "overlay_tts");
+    }
+
     @Override public void onDestroy() {
         hidePanel();
         if (bubbleView != null) { windowManager.removeView(bubbleView); bubbleView = null; }
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+            tts = null;
+        }
         super.onDestroy();
     }
 }
