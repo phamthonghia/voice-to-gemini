@@ -164,8 +164,12 @@ public class FloatingOverlayService extends Service {
         card.setCornerRadius(dp(12));
         card.setColor(Color.parseColor("#FFF5F7"));
         card.setStroke(dp(1), Color.parseColor("#374151"));
-        container.setBackground(createHeartPanelBackground());
-        container.setPadding(dp(28), dp(46), dp(28), dp(48));
+        android.graphics.drawable.GradientDrawable rectPanel = new android.graphics.drawable.GradientDrawable();
+        rectPanel.setColor(Color.parseColor("#FFF5F7"));
+        rectPanel.setCornerRadius(dp(18));
+        rectPanel.setStroke(dp(2), Color.parseColor("#EC4899"));
+        container.setBackground(rectPanel);
+        container.setPadding(dp(16), dp(16), dp(16), dp(16));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
