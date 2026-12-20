@@ -26,6 +26,18 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
 
+    private val clearOverlayReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action == FloatingOverlayService.ACTION_CLEAR_TEXT) {
+                try { stopListeningManual() } catch (_: Exception) {}
+                try { clearAllText() } catch (_: Exception) {
+                    etContent?.setText("")
+                }
+            }
+        }
+    }
+
+
     private lateinit var etContent: EditText
     private lateinit var btnToggleMic: Button
     private lateinit var btnCopy: Button
@@ -53,6 +65,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val filter = android.content.IntentFilter(FloatingOverlayService.ACTION_CLEAR_TEXT)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(clearOverlayReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(clearOverlayReceiver, filter)
+        }
         setContentView(R.layout.activity_main)
 
         ensureOverlayAndStart()
@@ -531,6 +550,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(clearOverlayReceiver) } catch (_: Exception) {}
+
         super.onDestroy()
         stopListeningManual()
         try {
