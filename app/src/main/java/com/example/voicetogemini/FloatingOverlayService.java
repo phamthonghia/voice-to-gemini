@@ -1,0 +1,224 @@
+package com.example.voicetogemini;
+
+import android.app.Service;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.IBinder;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class FloatingOverlayService extends Service {
+    public static final String EXTRA_TEXT = "extra_overlay_text";
+    private WindowManager windowManager;
+    private View bubbleView, panelView;
+    private TextView tvContent;
+    private WindowManager.LayoutParams bubbleParams, panelParams;
+    private String latestText = "";
+    private boolean isPanelVisible = false;
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        createBubbleView();
+        createPanelView();
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && intent.hasExtra(EXTRA_TEXT)) {
+            String incoming = intent.getStringExtra(EXTRA_TEXT);
+            if (incoming != null) {
+                latestText = incoming;
+                if (tvContent != null) {
+                    tvContent.setText(latestText.isEmpty() ? "Chưa có chữ để đọc." : latestText);
+                }
+            }
+        }
+        return START_STICKY;
+    }
+
+    private int overlayType() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+    }
+
+    private int dp(int value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
+    }
+
+    private void createBubbleView() {
+        ImageButton bubble = new ImageButton(this);
+        bubble.setImageResource(R.mipmap.ic_launcher);
+        bubble.setScaleType(ImageButton.ScaleType.CENTER_CROP);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(Color.parseColor("#1F6FEB"));
+        bg.setStroke(dp(2), Color.WHITE);
+        bubble.setBackground(bg);
+        bubble.setPadding(dp(4), dp(4), dp(4), dp(4));
+
+        bubbleParams = new WindowManager.LayoutParams(
+                dp(56), dp(56), overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        bubbleParams.gravity = Gravity.TOP | Gravity.START;
+        bubbleParams.x = dp(16);
+        bubbleParams.y = dp(220);
+
+        final int touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
+        bubble.setOnTouchListener(new View.OnTouchListener() {
+            private int initialX, initialY;
+            private float initialTouchX, initialTouchY;
+            private boolean moved;
+            @Override public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        initialX = bubbleParams.x; initialY = bubbleParams.y;
+                        initialTouchX = event.getRawX(); initialTouchY = event.getRawY();
+                        moved = false; return true;
+                    case MotionEvent.ACTION_MOVE:
+                        int dx = (int) (event.getRawX() - initialTouchX);
+                        int dy = (int) (event.getRawY() - initialTouchY);
+                        if (Math.abs(dx) > touchSlop || Math.abs(dy) > touchSlop) moved = true;
+                        bubbleParams.x = Math.max(0, initialX + dx);
+                        bubbleParams.y = Math.max(0, initialY + dy);
+                        windowManager.updateViewLayout(bubbleView, bubbleParams);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!moved) togglePanel();
+                        return true;
+                    default: return false;
+                }
+            }
+        });
+        bubbleView = bubble;
+        windowManager.addView(bubbleView, bubbleParams);
+    }
+
+    private void createPanelView() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(14), dp(14), dp(14), dp(14));
+        GradientDrawable card = new GradientDrawable();
+        card.setShape(GradientDrawable.RECTANGLE);
+        card.setCornerRadius(dp(12));
+        card.setColor(Color.parseColor("#111827"));
+        card.setStroke(dp(1), Color.parseColor("#374151"));
+        container.setBackground(card);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText("Bảng đọc chữ");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        header.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button btnClose = new Button(this);
+        btnClose.setText("Đóng");
+        btnClose.setOnClickListener(v -> hidePanel());
+        header.addView(btnClose);
+        container.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(160));
+        scrollLp.topMargin = dp(10);
+        tvContent = new TextView(this);
+        tvContent.setTextColor(Color.parseColor("#E5E7EB"));
+        tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvContent.setTextIsSelectable(true);
+        tvContent.setText("Chưa có chữ để đọc.");
+        scroll.addView(tvContent);
+        container.addView(scroll, scrollLp);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        actionsLp.topMargin = dp(10);
+
+        Button btnRefresh = new Button(this);
+        btnRefresh.setText("Lấy clipboard");
+        btnRefresh.setOnClickListener(v -> {
+            String clip = readClipboardText();
+            if (!TextUtils.isEmpty(clip)) { latestText = clip; tvContent.setText(latestText); }
+            else Toast.makeText(this, "Clipboard trống", Toast.LENGTH_SHORT).show();
+        });
+        actions.addView(btnRefresh);
+
+        Button btnCopy = new Button(this);
+        btnCopy.setText("Sao chép");
+        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        copyLp.leftMargin = dp(8);
+        btnCopy.setOnClickListener(v -> copyCurrentText());
+        actions.addView(btnCopy, copyLp);
+        container.addView(actions, actionsLp);
+
+        panelParams = new WindowManager.LayoutParams(
+                dp(320), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        panelParams.gravity = Gravity.CENTER;
+        panelView = container;
+    }
+
+    private void togglePanel() { if (isPanelVisible) hidePanel(); else showPanel(); }
+
+    private void showPanel() {
+        if (TextUtils.isEmpty(latestText)) latestText = readClipboardText();
+        tvContent.setText(TextUtils.isEmpty(latestText) ? "Chưa có chữ để đọc." : latestText);
+        if (!isPanelVisible) { windowManager.addView(panelView, panelParams); isPanelVisible = true; }
+    }
+
+    private void hidePanel() {
+        if (isPanelVisible) { windowManager.removeView(panelView); isPanelVisible = false; }
+    }
+
+    private String readClipboardText() {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip() == null || cm.getPrimaryClip().getItemCount() == 0) return "";
+        CharSequence seq = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+        return seq == null ? "" : seq.toString();
+    }
+
+    private void copyCurrentText() {
+        String text = tvContent.getText() == null ? "" : tvContent.getText().toString();
+        if (TextUtils.isEmpty(text) || "Chưa có chữ để đọc.".equals(text)) {
+            Toast.makeText(this, "Không có chữ để sao chép", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("VoiceToGemini", text));
+            Toast.makeText(this, "Đã sao chép", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override public void onDestroy() {
+        hidePanel();
+        if (bubbleView != null) { windowManager.removeView(bubbleView); bubbleView = null; }
+        super.onDestroy();
+    }
+}
