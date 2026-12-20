@@ -1,6 +1,13 @@
 package com.example.voicetogemini;
 
 import android.app.Service;
+import java.util.ArrayList;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
+import android.os.Bundle;
+import android.content.pm.PackageManager;
+import android.Manifest;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
 import android.content.ClipData;
@@ -38,6 +45,8 @@ public class FloatingOverlayService extends Service {
     private boolean isPanelVisible = false;
     private TextToSpeech tts;
     private boolean ttsReady = false;
+    private SpeechRecognizer speechRecognizer;
+    private boolean isListeningOverlay = false;
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
@@ -251,11 +260,58 @@ public class FloatingOverlayService extends Service {
     }
 
     private void speakCurrentText() {
-        Intent i = new Intent(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        i.putExtra("extra_start_mic", true);
-        startActivity(i);
-        hidePanel();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Hãy cấp quyền Micro trong app chính trước", Toast.LENGTH_SHORT).show();
+            Intent i = new Intent(this, MainActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            i.putExtra("extra_start_mic", true);
+            startActivity(i);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(this, "Máy không hỗ trợ SpeechRecognizer nền", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (speechRecognizer == null) {
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) { Toast.makeText(FloatingOverlayService.this, "Đang nghe...", Toast.LENGTH_SHORT).show(); }
+                @Override public void onBeginningOfSpeech() {}
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() { isListeningOverlay = false; }
+                @Override public void onError(int error) {
+                    isListeningOverlay = false;
+                    Toast.makeText(FloatingOverlayService.this, "Lỗi mic nền (" + error + "), mở app chính", Toast.LENGTH_SHORT).show();
+                }
+                @Override public void onResults(Bundle results) {
+                    isListeningOverlay = false;
+                    ArrayList<String> list = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (list != null && !list.isEmpty()) {
+                        latestText = list.get(0);
+                        tvContent.setText(latestText);
+                    }
+                }
+                @Override public void onPartialResults(Bundle partialResults) {
+                    ArrayList<String> list = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (list != null && !list.isEmpty()) {
+                        tvContent.setText(list.get(0));
+                    }
+                }
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+        }
+        if (isListeningOverlay) {
+            speechRecognizer.stopListening();
+            isListeningOverlay = false;
+            return;
+        }
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        isListeningOverlay = true;
+        speechRecognizer.startListening(intent);
     }
 
     @Override public void onDestroy() {
@@ -266,6 +322,7 @@ public class FloatingOverlayService extends Service {
             tts.shutdown();
             tts = null;
         }
+        if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
         super.onDestroy();
     }
 }
