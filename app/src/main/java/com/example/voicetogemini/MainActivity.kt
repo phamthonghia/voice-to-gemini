@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
 
         ensureOverlayAndStart()
         consumeStartMicIntent(intent)
+        handleClearFromOverlay(intent)
         etContent = findViewById(R.id.etContent)
         btnToggleMic = findViewById(R.id.btnToggleMic)
         btnCopy = findViewById(R.id.btnCopy)
@@ -590,6 +591,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(intent: android.content.Intent?) {
+        handleClearFromOverlay(intent)
         super.onNewIntent(intent)
         setIntent(intent)
         consumeStartMicIntent(intent)
@@ -602,5 +604,15 @@ class MainActivity : ComponentActivity() {
             putExtra(FloatingOverlayService.EXTRA_TEXT, text)
         }
         startService(i)
+    }
+
+    private fun handleClearFromOverlay(srcIntent: android.content.Intent?) {
+        if (srcIntent?.action == FloatingOverlayService.ACTION_CLEAR_TEXT) {
+            try { stopListeningManual() } catch (_: Exception) {}
+            try { clearAllText() } catch (_: Exception) {
+                etContent?.setText("")
+            }
+            srcIntent.action = null
+        }
     }
 }

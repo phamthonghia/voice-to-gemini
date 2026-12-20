@@ -37,6 +37,7 @@ import android.widget.Toast;
 
 public class FloatingOverlayService extends Service {
     public static final String ACTION_UPDATE_TEXT = "action_update_text";
+    public static final String ACTION_CLEAR_TEXT = "action_clear_text";
 
     public static final String EXTRA_TEXT = "extra_overlay_text";
     private WindowManager windowManager;
@@ -400,6 +401,10 @@ public class FloatingOverlayService extends Service {
                 speechRecognizer.cancel();
             } catch (Exception ignored) {}
         }
+                Intent clearIntent = new Intent(this, MainActivity.class);
+        clearIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        clearIntent.setAction(ACTION_CLEAR_TEXT);
+        try { startActivity(clearIntent); } catch (Exception ignored) {}
         if (tvContent != null) {
             tvContent.setText("");
         }
