@@ -181,8 +181,17 @@ public class FloatingOverlayService extends Service {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(160));
         scrollLp.topMargin = dp(10);
         tvContent = new EditText(this);
-        tvContent.setBackgroundColor(Color.TRANSPARENT);
+        android.graphics.drawable.GradientDrawable boxBg = new android.graphics.drawable.GradientDrawable();
+        boxBg.setColor(Color.parseColor("#182032"));
+        boxBg.setCornerRadius(dp(10));
+        boxBg.setStroke(dp(1), Color.parseColor("#334155"));
+        tvContent.setBackground(boxBg);
+        tvContent.setPadding(dp(12), dp(10), dp(12), dp(10));
         tvContent.setGravity(Gravity.TOP | Gravity.START);
+        tvContent.setFocusable(true);
+        tvContent.setFocusableInTouchMode(true);
+        tvContent.setCursorVisible(true);
+        tvContent.setHint("Chạm vào đây để gõ/sửa, bấm Clip để lấy chữ, hoặc bấm Đọc.");
         tvContent.setTextColor(Color.parseColor("#E5E7EB"));
         tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tvContent.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -223,15 +232,24 @@ public class FloatingOverlayService extends Service {
     private void togglePanel() { if (isPanelVisible) hidePanel(); else showPanel(); }
 
     private void showPanel() {
-        tvContent.setText(latestText == null ? "" : latestText);
-        if (!isPanelVisible) {
-            panelParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-            try {
+        if (tvContent != null) {
+            tvContent.setText(latestText == null ? "" : latestText);
+        }
+        panelParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        panelParams.flags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+        panelParams.flags &= ~WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+        try {
+            if (!isPanelVisible) {
                 windowManager.addView(panelView, panelParams);
                 isPanelVisible = true;
-            } catch (Exception e) {
-                Toast.makeText(this, "Lỗi mở bảng: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            } else {
+                windowManager.updateViewLayout(panelView, panelParams);
             }
+            if (tvContent != null) {
+                tvContent.requestFocus();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Lỗi mở bảng: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
