@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
             override fun afterTextChanged(s: Editable?) {
                 if (isSyncingEditor) return
                 syncTokensFromEditor()
+        ensureOverlayAndStart()
             }
         })
 
@@ -533,6 +534,48 @@ class MainActivity : ComponentActivity() {
         try {
             speechRecognizer?.destroy()
         } catch (_: Exception) {
+        }
+    }
+
+    private val reqOverlayPermission = 1001
+    private var pendingOverlayText = ""
+
+    fun ensureOverlayAndStart(textToShow: String = "") {
+        pendingOverlayText = textToShow
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M &&
+            !android.provider.Settings.canDrawOverlays(this)
+        ) {
+            val intent = android.content.Intent(
+                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                android.net.Uri.parse("package:$packageName")
+            )
+            startActivityForResult(intent, reqOverlayPermission)
+            return
+        }
+        startOverlayService(pendingOverlayText)
+    }
+
+    private fun startOverlayService(textToShow: String) {
+        val svc = android.content.Intent(this, FloatingOverlayService::class.java).apply {
+            putExtra(FloatingOverlayService.EXTRA_TEXT, textToShow)
+        }
+        startService(svc)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == reqOverlayPermission) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M &&
+                android.provider.Settings.canDrawOverlays(this)
+            ) {
+                startOverlayService(pendingOverlayText)
+            } else {
+                android.widget.Toast.makeText(
+                    this,
+                    "Chưa cấp quyền hiển thị trên ứng dụng khác",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 }
