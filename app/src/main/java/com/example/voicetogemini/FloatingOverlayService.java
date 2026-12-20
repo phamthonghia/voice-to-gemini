@@ -49,6 +49,7 @@ public class FloatingOverlayService extends Service {
     private boolean ttsReady = false;
     private SpeechRecognizer speechRecognizer;
     private boolean isListeningOverlay = false;
+    private long clearedAtMs = 0L;
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
@@ -70,6 +71,9 @@ public class FloatingOverlayService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_UPDATE_TEXT.equals(intent.getAction())) {
+            if (android.os.SystemClock.elapsedRealtime() - clearedAtMs < 1500L) {
+                return START_STICKY;
+            }
             String live = intent.getStringExtra(EXTRA_TEXT);
             if (live != null) {
                 latestText = live;
@@ -364,6 +368,7 @@ public class FloatingOverlayService extends Service {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        clearedAtMs = 0L;
         isListeningOverlay = true;
         speechRecognizer.startListening(intent);
     }
@@ -388,6 +393,13 @@ public class FloatingOverlayService extends Service {
 
     private void clearAllOverlayText() {
         latestText = "";
+        clearedAtMs = android.os.SystemClock.elapsedRealtime();
+        isListeningOverlay = false;
+        if (speechRecognizer != null) {
+            try {
+                speechRecognizer.cancel();
+            } catch (Exception ignored) {}
+        }
         if (tvContent != null) {
             tvContent.setText("");
         }
