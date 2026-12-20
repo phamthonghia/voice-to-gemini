@@ -235,6 +235,29 @@ public class FloatingOverlayService extends Service {
         actions.addView(btnCopy, copyLp);
         container.addView(actions, actionsLp);
 
+        LinearLayout editActions = new LinearLayout(this);
+        editActions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        editLp.topMargin = dp(6);
+
+        Button btnDelOne = new Button(this);
+        btnDelOne.setText("Xóa 1");
+        LinearLayout.LayoutParams delOneLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        delOneLp.rightMargin = dp(6);
+        btnDelOne.setOnClickListener(v -> deleteOneChar());
+        editActions.addView(btnDelOne, delOneLp);
+
+        Button btnClearAll = new Button(this);
+        btnClearAll.setText("Xóa hết");
+        LinearLayout.LayoutParams clearAllLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        clearAllLp.leftMargin = dp(6);
+        btnClearAll.setOnClickListener(v -> clearAllOverlayText());
+        editActions.addView(btnClearAll, clearAllLp);
+        container.addView(editActions, editLp);
+
         panelParams = new WindowManager.LayoutParams(
                 dp(320), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
@@ -343,6 +366,31 @@ public class FloatingOverlayService extends Service {
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         isListeningOverlay = true;
         speechRecognizer.startListening(intent);
+    }
+
+    private void deleteOneChar() {
+        if (tvContent == null) return;
+        android.text.Editable ed = tvContent.getText();
+        if (ed == null || ed.length() == 0) return;
+        int start = tvContent.getSelectionStart();
+        int end = tvContent.getSelectionEnd();
+        if (start < 0 || end < 0) {
+            ed.delete(ed.length() - 1, ed.length());
+        } else if (start != end) {
+            int lo = Math.min(start, end);
+            int hi = Math.max(start, end);
+            ed.delete(lo, hi);
+        } else if (start > 0) {
+            ed.delete(start - 1, start);
+        }
+        latestText = ed.toString();
+    }
+
+    private void clearAllOverlayText() {
+        latestText = "";
+        if (tvContent != null) {
+            tvContent.setText("");
+        }
     }
 
     @Override public void onDestroy() {
