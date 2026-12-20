@@ -80,6 +80,7 @@ public class FloatingOverlayService extends Service {
                 latestText = live;
                 if (tvContent != null) {
                     tvContent.setText(live);
+                    applyStrongBlueInputStyle();
                     tvContent.setSelection(live.length());
                 }
             }
@@ -488,6 +489,46 @@ public class FloatingOverlayService extends Service {
             @Override public void setColorFilter(android.graphics.ColorFilter cf) { fillPaint.setColorFilter(cf); strokePaint.setColorFilter(cf); }
             @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
         };
+    }
+
+    private android.graphics.drawable.Drawable createBubbleHeartDrawable() {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Paint stroke = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            {
+                fill.setColor(Color.parseColor("#F472B6"));
+                fill.setStyle(android.graphics.Paint.Style.FILL);
+                stroke.setColor(Color.parseColor("#BE185D"));
+                stroke.setStyle(android.graphics.Paint.Style.STROKE);
+                stroke.setStrokeWidth(dp(2));
+            }
+            @Override
+            public void draw(android.graphics.Canvas canvas) {
+                android.graphics.Rect b = getBounds();
+                float w = b.width();
+                float h = b.height();
+                float pad = dp(2);
+                android.graphics.Path path = new android.graphics.Path();
+                path.moveTo(w / 2f, h - pad);
+                path.cubicTo(w * 0.06f, h * 0.74f, pad, h * 0.40f, pad, h * 0.27f);
+                path.cubicTo(pad, h * 0.04f, w * 0.35f, pad, w / 2f, h * 0.22f);
+                path.cubicTo(w * 0.65f, pad, w - pad, h * 0.04f, w - pad, h * 0.27f);
+                path.cubicTo(w - pad, h * 0.40f, w * 0.94f, h * 0.74f, w / 2f, h - pad);
+                path.close();
+                canvas.drawPath(path, fill);
+                canvas.drawPath(path, stroke);
+            }
+            @Override public void setAlpha(int a) { fill.setAlpha(a); stroke.setAlpha(a); }
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) { fill.setColorFilter(cf); stroke.setColorFilter(cf); }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    private void applyStrongBlueInputStyle() {
+        if (tvContent == null) return;
+        tvContent.setTextColor(Color.parseColor("#1D4ED8"));
+        tvContent.setHintTextColor(Color.parseColor("#3B82F6"));
+        tvContent.setHighlightColor(Color.parseColor("#BFDBFE"));
     }
 
     @Override public void onDestroy() {
