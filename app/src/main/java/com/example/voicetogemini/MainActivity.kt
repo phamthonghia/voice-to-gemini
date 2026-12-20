@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        ensureOverlayAndStart()
         etContent = findViewById(R.id.etContent)
         btnToggleMic = findViewById(R.id.btnToggleMic)
         btnCopy = findViewById(R.id.btnCopy)
@@ -76,7 +77,6 @@ class MainActivity : ComponentActivity() {
             override fun afterTextChanged(s: Editable?) {
                 if (isSyncingEditor) return
                 syncTokensFromEditor()
-        ensureOverlayAndStart()
             }
         })
 
