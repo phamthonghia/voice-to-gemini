@@ -452,6 +452,44 @@ public class FloatingOverlayService extends Service {
         }
     }
 
+    private android.graphics.drawable.Drawable createHeartPanelBackground() {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint fillPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Paint strokePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+            {
+                fillPaint.setColor(Color.parseColor("#FFF5F7"));
+                fillPaint.setStyle(android.graphics.Paint.Style.FILL);
+                strokePaint.setColor(Color.parseColor("#EC4899"));
+                strokePaint.setStyle(android.graphics.Paint.Style.STROKE);
+                strokePaint.setStrokeWidth(dp(3));
+            }
+
+            @Override
+            public void draw(android.graphics.Canvas canvas) {
+                android.graphics.Rect b = getBounds();
+                float w = b.width();
+                float h = b.height();
+                float pad = dp(3);
+
+                android.graphics.Path path = new android.graphics.Path();
+                path.moveTo(w / 2f, h - pad);
+                path.cubicTo(w * 0.08f, h * 0.78f, pad, h * 0.42f, pad, h * 0.28f);
+                path.cubicTo(pad, h * 0.05f, w * 0.36f, pad, w / 2f, h * 0.20f);
+                path.cubicTo(w * 0.64f, pad, w - pad, h * 0.05f, w - pad, h * 0.28f);
+                path.cubicTo(w - pad, h * 0.42f, w * 0.92f, h * 0.78f, w / 2f, h - pad);
+                path.close();
+
+                canvas.drawPath(path, fillPaint);
+                canvas.drawPath(path, strokePaint);
+            }
+
+            @Override public void setAlpha(int alpha) { fillPaint.setAlpha(alpha); strokePaint.setAlpha(alpha); }
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) { fillPaint.setColorFilter(cf); strokePaint.setColorFilter(cf); }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
     @Override public void onDestroy() {
         hidePanel();
         if (bubbleView != null) { windowManager.removeView(bubbleView); bubbleView = null; }
