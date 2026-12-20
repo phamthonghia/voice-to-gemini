@@ -21,6 +21,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -31,7 +32,7 @@ public class FloatingOverlayService extends Service {
     public static final String EXTRA_TEXT = "extra_overlay_text";
     private WindowManager windowManager;
     private View bubbleView, panelView;
-    private TextView tvContent;
+    private EditText tvContent;
     private WindowManager.LayoutParams bubbleParams, panelParams;
     private String latestText = "";
     private boolean isPanelVisible = false;
@@ -170,10 +171,12 @@ public class FloatingOverlayService extends Service {
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(160));
         scrollLp.topMargin = dp(10);
-        tvContent = new TextView(this);
+        tvContent = new EditText(this);
+        tvContent.setBackgroundColor(Color.TRANSPARENT);
+        tvContent.setGravity(Gravity.TOP | Gravity.START);
         tvContent.setTextColor(Color.parseColor("#E5E7EB"));
         tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        tvContent.setTextIsSelectable(true);
+        tvContent.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         tvContent.setText("Chưa có chữ để đọc.");
         scroll.addView(tvContent);
         container.addView(scroll, scrollLp);
@@ -211,13 +214,13 @@ public class FloatingOverlayService extends Service {
     private void togglePanel() { if (isPanelVisible) hidePanel(); else showPanel(); }
 
     private void showPanel() {
-        if (TextUtils.isEmpty(latestText)) latestText = readClipboardText();
+        String clipNow = readClipboardText(); if (!TextUtils.isEmpty(clipNow)) latestText = clipNow;
         tvContent.setText(TextUtils.isEmpty(latestText) ? "Chưa có chữ để đọc." : latestText);
-        if (!isPanelVisible) { windowManager.addView(panelView, panelParams); isPanelVisible = true; }
+        if (!isPanelVisible) { panelParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; windowManager.addView(panelView, panelParams); isPanelVisible = true; }
     }
 
     private void hidePanel() {
-        if (isPanelVisible) { windowManager.removeView(panelView); isPanelVisible = false; }
+        if (isPanelVisible) { panelParams.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; windowManager.removeView(panelView); isPanelVisible = false; }
     }
 
     private String readClipboardText() {
