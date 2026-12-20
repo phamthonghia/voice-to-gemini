@@ -320,6 +320,7 @@ public class FloatingOverlayService extends Service {
         panelParams = new WindowManager.LayoutParams(
                 dp(320), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        panelParams.flags |= WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
         panelParams.gravity = Gravity.CENTER;
         panelView = container;
     }
@@ -336,6 +337,15 @@ public class FloatingOverlayService extends Service {
         try {
             if (!isPanelVisible) {
                 windowManager.addView(panelView, panelParams);
+        if (panelView != null) {
+            panelView.setOnTouchListener((v, event) -> {
+                if (event.getAction() == android.view.MotionEvent.ACTION_OUTSIDE) {
+                    hidePanel();
+                    return true;
+                }
+                return false;
+            });
+        }
                 isPanelVisible = true;
             } else {
                 windowManager.updateViewLayout(panelView, panelParams);
