@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         setContentView(R.layout.activity_main)
 
         ensureOverlayAndStart()
+        consumeStartMicIntent(intent)
         etContent = findViewById(R.id.etContent)
         btnToggleMic = findViewById(R.id.btnToggleMic)
         btnCopy = findViewById(R.id.btnCopy)
@@ -577,5 +578,20 @@ class MainActivity : ComponentActivity() {
                 ).show()
             }
         }
+    }
+
+    private fun consumeStartMicIntent(srcIntent: android.content.Intent?) {
+        if (srcIntent?.getBooleanExtra("extra_start_mic", false) == true) {
+            srcIntent.removeExtra("extra_start_mic")
+            if (!isListening) {
+                ensurePermissionAndStart()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeStartMicIntent(intent)
     }
 }

@@ -241,20 +241,11 @@ public class FloatingOverlayService extends Service {
     }
 
     private void speakCurrentText() {
-        String text = tvContent.getText() == null ? "" : tvContent.getText().toString().trim();
-        if (TextUtils.isEmpty(text) || "Chưa có chữ để đọc.".equals(text)) {
-            Toast.makeText(this, "Không có chữ để đọc", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (tts == null || !ttsReady) {
-            Toast.makeText(this, "TTS chưa sẵn sàng", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (tts.isSpeaking()) {
-            tts.stop();
-            return;
-        }
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "overlay_tts");
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra("extra_start_mic", true);
+        startActivity(i);
+        hidePanel();
     }
 
     @Override public void onDestroy() {
