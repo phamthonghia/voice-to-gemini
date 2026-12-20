@@ -430,29 +430,50 @@ public class FloatingOverlayService extends Service {
 
     private void deleteOneChar() {
         if (tvContent == null) return;
+        try {
+            if (panelView != null && panelParams != null) {
+                panelParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+                panelParams.flags &= ~WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+                if (panelView.getParent() != null) {
+                    windowManager.updateViewLayout(panelView, panelParams);
+                }
+            }
+        } catch (Exception ignored) {}
+
+        tvContent.setEnabled(true);
+        tvContent.setFocusable(true);
+        tvContent.setFocusableInTouchMode(true);
         tvContent.requestFocus();
-        android.text.Editable ed = tvContent.getText();
-        if (ed == null || ed.length() == 0) {
+
+        CharSequence cur = tvContent.getText();
+        String s = cur == null ? "" : cur.toString();
+        if (s.isEmpty()) {
             latestText = "";
             return;
         }
+
         int start = tvContent.getSelectionStart();
         int end = tvContent.getSelectionEnd();
-        if (start < 0 || end < 0) {
-            start = end = ed.length();
-        }
-        if (start != end) {
+        String next;
+        int newPos;
+
+        if (start >= 0 && end >= 0 && start != end) {
             int lo = Math.min(start, end);
             int hi = Math.max(start, end);
-            ed.delete(lo, hi);
-            android.text.Selection.setSelection(ed, lo);
-        } else if (start > 0) {
-            ed.delete(start - 1, start);
-            android.text.Selection.setSelection(ed, start - 1);
+            next = s.substring(0, lo) + s.substring(hi);
+            newPos = lo;
         } else {
-            android.text.Selection.setSelection(ed, 0);
+            int pos = (start > 0) ? start : s.length();
+            next = s.substring(0, pos - 1) + s.substring(pos);
+            newPos = pos - 1;
         }
-        latestText = ed.toString();
+
+        latestText = next;
+        clearedAtMs = android.os.SystemClock.elapsedRealtime();
+        tvContent.setText(next);
+        if (tvContent instanceof android.widget.EditText) {
+            ((android.widget.EditText) tvContent).setSelection(Math.max(0, Math.min(newPos, next.length())));
+        }
         applyStrongBlueInputStyle();
     }
 
