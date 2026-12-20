@@ -163,7 +163,7 @@ public class FloatingOverlayService extends Service {
         GradientDrawable card = new GradientDrawable();
         card.setShape(GradientDrawable.RECTANGLE);
         card.setCornerRadius(dp(12));
-        card.setColor(Color.parseColor("#111827"));
+        card.setColor(Color.parseColor("#FFF5F7"));
         card.setStroke(dp(1), Color.parseColor("#374151"));
         container.setBackground(card);
 
@@ -172,11 +172,18 @@ public class FloatingOverlayService extends Service {
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
         title.setText("Bảng đọc chữ");
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(Color.parseColor("#9D174D"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         Button btnClip = new Button(this);
+        
+        android.graphics.drawable.GradientDrawable btnClipBg = new android.graphics.drawable.GradientDrawable();
+        btnClipBg.setColor(Color.parseColor("#FCE7F3"));
+        btnClipBg.setCornerRadius(dp(10));
+        btnClip.setBackground(btnClipBg);
+        btnClip.setTextColor(Color.parseColor("#9D174D"));
+        btnClip.setAllCaps(false);
         btnClip.setText("Clip");
         btnClip.setOnClickListener(v -> {
             String clip = readClipboardText();
@@ -186,6 +193,13 @@ public class FloatingOverlayService extends Service {
         header.addView(btnClip);
 
         Button btnClose = new Button(this);
+        
+        android.graphics.drawable.GradientDrawable btnCloseBg = new android.graphics.drawable.GradientDrawable();
+        btnCloseBg.setColor(Color.parseColor("#FFFFFF"));
+        btnCloseBg.setCornerRadius(dp(10));
+        btnClose.setBackground(btnCloseBg);
+        btnClose.setTextColor(Color.parseColor("#9D174D"));
+        btnClose.setAllCaps(false);
         btnClose.setText("Đóng");
         btnClose.setOnClickListener(v -> { latestText = ""; if (tvContent != null) tvContent.setText(""); hidePanel(); });
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
@@ -200,9 +214,9 @@ public class FloatingOverlayService extends Service {
         scrollLp.topMargin = dp(10);
         tvContent = new EditText(this);
         android.graphics.drawable.GradientDrawable boxBg = new android.graphics.drawable.GradientDrawable();
-        boxBg.setColor(Color.parseColor("#182032"));
+        boxBg.setColor(Color.parseColor("#FFFFFF"));
         boxBg.setCornerRadius(dp(10));
-        boxBg.setStroke(dp(1), Color.parseColor("#334155"));
+        boxBg.setStroke(dp(1), Color.parseColor("#F472B6"));
         tvContent.setBackground(boxBg);
         tvContent.setPadding(dp(12), dp(10), dp(12), dp(10));
         tvContent.setGravity(Gravity.TOP | Gravity.START);
@@ -224,6 +238,13 @@ public class FloatingOverlayService extends Service {
         actionsLp.topMargin = dp(10);
 
         Button btnSpeak = new Button(this);
+        
+        android.graphics.drawable.GradientDrawable btnSpeakBg = new android.graphics.drawable.GradientDrawable();
+        btnSpeakBg.setColor(Color.parseColor("#EC4899"));
+        btnSpeakBg.setCornerRadius(dp(10));
+        btnSpeak.setBackground(btnSpeakBg);
+        btnSpeak.setTextColor(Color.parseColor("#FFFFFF"));
+        btnSpeak.setAllCaps(false);
         btnSpeak.setText("Đọc");
         LinearLayout.LayoutParams speakLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -232,6 +253,13 @@ public class FloatingOverlayService extends Service {
         actions.addView(btnSpeak, speakLp);
 
         Button btnCopy = new Button(this);
+        
+        android.graphics.drawable.GradientDrawable btnCopyBg = new android.graphics.drawable.GradientDrawable();
+        btnCopyBg.setColor(Color.parseColor("#FCE7F3"));
+        btnCopyBg.setCornerRadius(dp(10));
+        btnCopy.setBackground(btnCopyBg);
+        btnCopy.setTextColor(Color.parseColor("#9D174D"));
+        btnCopy.setAllCaps(false);
         btnCopy.setText("Sao chép");
         LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -247,6 +275,13 @@ public class FloatingOverlayService extends Service {
         editLp.topMargin = dp(6);
 
         Button btnDelOne = new Button(this);
+        
+        android.graphics.drawable.GradientDrawable btnDelOneBg = new android.graphics.drawable.GradientDrawable();
+        btnDelOneBg.setColor(Color.parseColor("#FCE7F3"));
+        btnDelOneBg.setCornerRadius(dp(10));
+        btnDelOne.setBackground(btnDelOneBg);
+        btnDelOne.setTextColor(Color.parseColor("#9D174D"));
+        btnDelOne.setAllCaps(false);
         btnDelOne.setText("Xóa 1");
         LinearLayout.LayoutParams delOneLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -255,6 +290,13 @@ public class FloatingOverlayService extends Service {
         editActions.addView(btnDelOne, delOneLp);
 
         Button btnClearAll = new Button(this);
+        
+        android.graphics.drawable.GradientDrawable btnClearAllBg = new android.graphics.drawable.GradientDrawable();
+        btnClearAllBg.setColor(Color.parseColor("#FFE4E6"));
+        btnClearAllBg.setCornerRadius(dp(10));
+        btnClearAll.setBackground(btnClearAllBg);
+        btnClearAll.setTextColor(Color.parseColor("#BE123C"));
+        btnClearAll.setAllCaps(false);
         btnClearAll.setText("Xóa hết");
         LinearLayout.LayoutParams clearAllLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
