@@ -486,13 +486,19 @@ public class FloatingOverlayService extends Service {
                 speechRecognizer.cancel();
             } catch (Exception ignored) {}
         }
-                Intent clearBroadcast = new Intent(ACTION_CLEAR_TEXT);
+        Intent clearBroadcast = new Intent(ACTION_CLEAR_TEXT);
         clearBroadcast.setPackage(getPackageName());
-        try { sendBroadcast(clearBroadcast); } catch (Exception ignored) {}
+        try {
+            sendBroadcast(clearBroadcast);
+        } catch (Exception ignored) {}
+
         if (tvContent != null) {
             tvContent.setText("");
             tvContent.requestFocus();
-            android.text.Selection.setSelection(tvContent.getText(), 0);
+            if (tvContent instanceof android.widget.EditText) {
+                ((android.widget.EditText) tvContent).setSelection(0);
+            }
+            applyStrongBlueInputStyle();
         }
     }
 
