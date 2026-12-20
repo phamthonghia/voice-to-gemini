@@ -111,13 +111,11 @@ public class FloatingOverlayService extends Service {
 
     private void createBubbleView() {
         ImageButton bubble = new ImageButton(this);
-        bubble.setImageResource(R.mipmap.ic_launcher);
-        bubble.setScaleType(ImageButton.ScaleType.CENTER_CROP);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(Color.parseColor("#1F6FEB"));
         bg.setStroke(dp(2), Color.WHITE);
-        bubble.setBackground(bg);
+        bubble.setBackground(createBubbleHeartDrawable());
         bubble.setPadding(dp(4), dp(4), dp(4), dp(4));
 
         bubbleParams = new WindowManager.LayoutParams(
@@ -166,7 +164,8 @@ public class FloatingOverlayService extends Service {
         card.setCornerRadius(dp(12));
         card.setColor(Color.parseColor("#FFF5F7"));
         card.setStroke(dp(1), Color.parseColor("#374151"));
-        container.setBackground(card);
+        container.setBackground(createHeartPanelBackground());
+        container.setPadding(dp(28), dp(46), dp(28), dp(48));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
