@@ -369,6 +369,7 @@ public class FloatingOverlayService extends Service {
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("VoiceToGemini", text));
             Toast.makeText(this, "Đã sao chép", Toast.LENGTH_SHORT).show();
+                clearAllOverlayText();
         }
     }
 

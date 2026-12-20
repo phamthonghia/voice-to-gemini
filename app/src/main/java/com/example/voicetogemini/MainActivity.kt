@@ -282,7 +282,8 @@ class MainActivity : ComponentActivity() {
         if (text.isEmpty()) return false
         return try {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("VoiceText", text))
+            clipboard.setPrimaryClip(ClipData.newPlainText("VoiceText", text)                clearAllText()
+)
             true
         } catch (_: Exception) {
             false
