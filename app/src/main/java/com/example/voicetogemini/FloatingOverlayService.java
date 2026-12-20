@@ -160,7 +160,7 @@ public class FloatingOverlayService extends Service {
 
         Button btnClose = new Button(this);
         btnClose.setText("Đóng");
-        btnClose.setOnClickListener(v -> hidePanel());
+        btnClose.setOnClickListener(v -> { latestText = ""; if (tvContent != null) tvContent.setText(""); hidePanel(); });
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         closeLp.leftMargin = dp(6);
@@ -214,9 +214,16 @@ public class FloatingOverlayService extends Service {
     private void togglePanel() { if (isPanelVisible) hidePanel(); else showPanel(); }
 
     private void showPanel() {
-        String clipNow = readClipboardText(); if (!TextUtils.isEmpty(clipNow)) latestText = clipNow;
-        tvContent.setText(TextUtils.isEmpty(latestText) ? "Chưa có chữ để đọc." : latestText);
-        if (!isPanelVisible) { panelParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; windowManager.addView(panelView, panelParams); isPanelVisible = true; }
+        tvContent.setText(latestText == null ? "" : latestText);
+        if (!isPanelVisible) {
+            panelParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            try {
+                windowManager.addView(panelView, panelParams);
+                isPanelVisible = true;
+            } catch (Exception e) {
+                Toast.makeText(this, "Lỗi mở bảng: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     private void hidePanel() {
