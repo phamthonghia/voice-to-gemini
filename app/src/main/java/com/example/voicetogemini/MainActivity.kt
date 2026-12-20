@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
     private fun renderEditor(moveCaret: Boolean) {
         val committed = getFullText()
         isSyncingEditor = true
-        etContent.setText(committed)
+        pushTextToOverlay(etContent.text?.toString() ?: ""); etContent.setText(committed)
         if (moveCaret) {
             etContent.setSelection(committed.length)
         }
@@ -593,5 +593,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeStartMicIntent(intent)
+    }
+
+    private fun pushTextToOverlay(text: String) {
+        if (!android.provider.Settings.canDrawOverlays(this)) return
+        val i = android.content.Intent(this, FloatingOverlayService::class.java).apply {
+            action = FloatingOverlayService.ACTION_UPDATE_TEXT
+            putExtra(FloatingOverlayService.EXTRA_TEXT, text)
+        }
+        startService(i)
     }
 }

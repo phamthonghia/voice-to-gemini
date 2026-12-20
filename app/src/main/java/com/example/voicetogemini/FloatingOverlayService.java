@@ -67,6 +67,17 @@ public class FloatingOverlayService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_UPDATE_TEXT.equals(intent.getAction())) {
+            String live = intent.getStringExtra(EXTRA_TEXT);
+            if (live != null) {
+                latestText = live;
+                if (tvContent != null) {
+                    tvContent.setText(live);
+                    tvContent.setSelection(live.length());
+                }
+            }
+            return START_STICKY;
+        }
         if (intent != null && intent.hasExtra(EXTRA_TEXT)) {
             String incoming = intent.getStringExtra(EXTRA_TEXT);
             if (incoming != null) {
