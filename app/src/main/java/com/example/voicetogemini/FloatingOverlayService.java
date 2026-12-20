@@ -216,7 +216,7 @@ public class FloatingOverlayService extends Service {
         android.graphics.drawable.GradientDrawable boxBg = new android.graphics.drawable.GradientDrawable();
         boxBg.setColor(Color.parseColor("#FFFFFF"));
         boxBg.setCornerRadius(dp(10));
-        boxBg.setStroke(dp(1), Color.parseColor("#F472B6"));
+        boxBg.setStroke(dp(1), Color.parseColor("#60A5FA"));
         tvContent.setBackground(boxBg);
         tvContent.setPadding(dp(12), dp(10), dp(12), dp(10));
         tvContent.setGravity(Gravity.TOP | Gravity.START);
