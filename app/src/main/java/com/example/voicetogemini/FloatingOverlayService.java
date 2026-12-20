@@ -80,6 +80,7 @@ public class FloatingOverlayService extends Service {
                 latestText = live;
                 if (tvContent != null) {
                     tvContent.setText(live);
+                    if (tvContent.getText() != null) { android.text.Selection.setSelection(tvContent.getText(), tvContent.getText().length()); }
                     applyStrongBlueInputStyle();
                     tvContent.setSelection(live.length());
                 }
@@ -308,6 +309,13 @@ public class FloatingOverlayService extends Service {
         btnClearAll.setOnClickListener(v -> clearAllOverlayText());
         editActions.addView(btnClearAll, clearAllLp);
         container.addView(editActions, editLp);
+                if (tvContent != null) {
+            tvContent.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus && tvContent.getText() != null && tvContent.getSelectionStart() < 0) {
+                    android.text.Selection.setSelection(tvContent.getText(), tvContent.getText().length());
+                }
+            });
+        }
 
         panelParams = new WindowManager.LayoutParams(
                 dp(320), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
@@ -422,20 +430,30 @@ public class FloatingOverlayService extends Service {
 
     private void deleteOneChar() {
         if (tvContent == null) return;
+        tvContent.requestFocus();
         android.text.Editable ed = tvContent.getText();
-        if (ed == null || ed.length() == 0) return;
+        if (ed == null || ed.length() == 0) {
+            latestText = "";
+            return;
+        }
         int start = tvContent.getSelectionStart();
         int end = tvContent.getSelectionEnd();
         if (start < 0 || end < 0) {
-            ed.delete(ed.length() - 1, ed.length());
-        } else if (start != end) {
+            start = end = ed.length();
+        }
+        if (start != end) {
             int lo = Math.min(start, end);
             int hi = Math.max(start, end);
             ed.delete(lo, hi);
+            android.text.Selection.setSelection(ed, lo);
         } else if (start > 0) {
             ed.delete(start - 1, start);
+            android.text.Selection.setSelection(ed, start - 1);
+        } else {
+            android.text.Selection.setSelection(ed, 0);
         }
         latestText = ed.toString();
+        applyStrongBlueInputStyle();
     }
 
     private void clearAllOverlayText() {
@@ -447,12 +465,10 @@ public class FloatingOverlayService extends Service {
                 speechRecognizer.cancel();
             } catch (Exception ignored) {}
         }
-                Intent clearIntent = new Intent(this, MainActivity.class);
-        clearIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        clearIntent.setAction(ACTION_CLEAR_TEXT);
-        try { startActivity(clearIntent); } catch (Exception ignored) {}
         if (tvContent != null) {
             tvContent.setText("");
+            tvContent.requestFocus();
+            android.text.Selection.setSelection(tvContent.getText(), 0);
         }
     }
 
@@ -532,6 +548,25 @@ public class FloatingOverlayService extends Service {
         tvContent.setTextColor(Color.parseColor("#1D4ED8"));
         tvContent.setHintTextColor(Color.parseColor("#3B82F6"));
         tvContent.setHighlightColor(Color.parseColor("#BFDBFE"));
+    }
+
+    private void collapsePanelToHeart() {
+        try {
+            if (panelView != null && panelView.getParent() != null) {
+                panelParams.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+                windowManager.removeView(panelView);
+            }
+        } catch (Exception ignored) {}
+        isPanelVisible = false;
+        if (bubbleView != null) {
+            bubbleView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        collapsePanelToHeart();
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override public void onDestroy() {
