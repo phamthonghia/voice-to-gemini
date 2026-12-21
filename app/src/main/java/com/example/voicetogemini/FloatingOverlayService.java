@@ -164,7 +164,7 @@ public class FloatingOverlayService extends Service {
         card.setShape(GradientDrawable.RECTANGLE);
         card.setCornerRadius(dp(12));
         card.setColor(Color.parseColor("#FFF5F7"));
-        card.setStroke(dp(1), Color.parseColor("#374151"));
+        card.setStroke(dp(1), Color.parseColor("#F472B6"));
         android.graphics.drawable.GradientDrawable rectPanel = new android.graphics.drawable.GradientDrawable();
         rectPanel.setColor(Color.parseColor("#FFF5F7"));
         rectPanel.setCornerRadius(dp(18));
@@ -229,7 +229,7 @@ public class FloatingOverlayService extends Service {
         tvContent.setFocusableInTouchMode(true);
         tvContent.setCursorVisible(true);
         tvContent.setHint("Chạm vào đây để gõ/sửa, bấm Clip để lấy chữ, hoặc bấm Đọc.");
-        tvContent.setTextColor(Color.parseColor("#E5E7EB"));
+        tvContent.setTextColor(Color.parseColor("#1F2937"));
         tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tvContent.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         tvContent.setText("Chưa có chữ để đọc.");
