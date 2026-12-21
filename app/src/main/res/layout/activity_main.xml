@@ -16,7 +16,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#B3020617"
+        android:background="#FFF9FB"
         android:orientation="vertical"
         android:padding="14dp">
 
@@ -24,7 +24,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#CC0F172A"
+            android:background="#FFFFFF"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="10dp">
@@ -42,7 +42,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Chờ kích hoạt"
-                android:textColor="#E2E8F0"
+                android:textColor="#1F2937"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -116,9 +116,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="#E6451A03"
+            android:background="#FCE7F3"
             android:padding="10dp"
-            android:textColor="#FDE68A"
+            android:textColor="#9D174D"
             android:textSize="13sp"
             android:visibility="gone" />
 
@@ -128,7 +128,7 @@
             android:layout_height="0dp"
             android:layout_marginTop="10dp"
             android:layout_weight="1"
-            android:background="#CC0F172A"
+            android:background="#FFFFFF"
             android:orientation="vertical"
             android:padding="14dp">
 
@@ -151,7 +151,7 @@
                 android:layout_height="1dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
-                android:background="#334155" />
+                android:background="#FCE7F3" />
 
             <LinearLayout
                 android:layout_width="match_parent"
