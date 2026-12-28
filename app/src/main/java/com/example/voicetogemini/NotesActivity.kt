@@ -3,11 +3,18 @@ package com.example.voicetogemini
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.text.Editable
@@ -26,23 +33,41 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
     private val prefsName = "savelenh_notes_prefs"
     private val prefsKey = "notes_json"
 
+    private lateinit var tvFormTitle: TextView
     private lateinit var etContent: EditText
     private lateinit var etSearch: EditText
     private lateinit var spFont: Spinner
     private lateinit var spTopic: Spinner
     private lateinit var sbFontSize: SeekBar
     private lateinit var tvFontSizeLabel: TextView
+    private lateinit var sbTtsSpeed: SeekBar
+    private lateinit var tvTtsSpeedLabel: TextView
     private lateinit var cbGlow: CheckBox
+    private lateinit var btnSaveNote: Button
+    private lateinit var btnCancelEdit: Button
     private lateinit var llColors: LinearLayout
+    private lateinit var llFilterChips: LinearLayout
+    private lateinit var llUndoBar: LinearLayout
     private lateinit var llContainer: LinearLayout
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var ttsSpeed = 1.0f
 
     private val palette = listOf("#EC4899", "#7E22CE", "#D97706", "#0F766E", "#2563EB", "#271B24")
+    private val topics = listOf("Kỷ Niệm", "Ghi chú", "Lệnh")
+    private val filters = listOf("Tất cả", "Kỷ Niệm", "Ghi chú", "Lệnh")
+
     private var selectedColor = "#EC4899"
     private var selectedFontIndex = 0
     private var selectedFontSp = 22
+    private var selectedFilter = "Tất cả"
+    private var editingId: String? = null
+
+    private var lastDeleted: JSONObject? = null
+    private var lastDeletedIndex = 0
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val hideUndoRunnable = Runnable { llUndoBar.visibility = View.GONE }
 
     private val notes = mutableListOf<JSONObject>()
 
@@ -58,17 +83,28 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
 
         tts = TextToSpeech(this, this)
 
+        tvFormTitle = findViewById(R.id.tvFormTitle)
         etContent = findViewById(R.id.etNoteContent)
         etSearch = findViewById(R.id.etSearchNote)
         spFont = findViewById(R.id.spFont)
         spTopic = findViewById(R.id.spTopic)
         sbFontSize = findViewById(R.id.sbFontSize)
         tvFontSizeLabel = findViewById(R.id.tvFontSizeLabel)
+        sbTtsSpeed = findViewById(R.id.sbTtsSpeed)
+        tvTtsSpeedLabel = findViewById(R.id.tvTtsSpeedLabel)
         cbGlow = findViewById(R.id.cbGlow)
+        btnSaveNote = findViewById(R.id.btnSaveNote)
+        btnCancelEdit = findViewById(R.id.btnCancelEdit)
         llColors = findViewById(R.id.llColors)
+        llFilterChips = findViewById(R.id.llFilterChips)
+        llUndoBar = findViewById(R.id.llUndoBar)
         llContainer = findViewById(R.id.llNotesContainer)
 
         findViewById<Button>(R.id.btnBackMain).setOnClickListener { finish() }
+        findViewById<Button>(R.id.btnStopTts).setOnClickListener {
+            tts?.stop()
+            Toast.makeText(this, "Đã dừng đọc", Toast.LENGTH_SHORT).show()
+        }
 
         val fonts = listOf("Mặc định", "Thư pháp (Serif Italic)", "Code (Monospace)")
         spFont.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, fonts)
@@ -80,7 +116,6 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
-        val topics = listOf("Kỷ Niệm", "Ghi chú", "Lệnh")
         spTopic.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, topics)
 
         sbFontSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -93,67 +128,21 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
-        cbGlow.setOnCheckedChangeListener { _, _ -> applyPreviewStyle() }
-        buildColorPicker()
-        applyPreviewStyle()
-
-        findViewById<Button>(R.id.btnSaveNote).setOnClickListener {
-            val content = etContent.text.toString().trim()
-            if (content.isEmpty()) {
-                Toast.makeText(this, "Nhập nội dung trước khi lưu", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+        sbTtsSpeed.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                ttsSpeed = 0.5f + progress * 0.1f
+                tvTtsSpeedLabel.text = String.format(Locale.US, "%.1fx", ttsSpeed)
+                tts?.setSpeechRate(ttsSpeed)
             }
-            val now = SimpleDateFormat("HH:mm:ss d/M/yyyy", Locale.getDefault()).format(Date())
-            val item = JSONObject().apply {
-                put("id", System.currentTimeMillis().toString())
-                put("topic", spTopic.selectedItem?.toString() ?: "Kỷ Niệm")
-                put("time", now)
-                put("content", content)
-                put("color", selectedColor)
-                put("fontIndex", selectedFontIndex)
-                put("fontSp", selectedFontSp)
-                put("glow", cbGlow.isChecked)
-            }
-            notes.add(0, item)
-            saveNotes()
-            etContent.setText("")
-            renderNotes()
-            Toast.makeText(this, "Đã lưu ghi chú", Toast.LENGTH_SHORT).show()
-        }
-
-        findViewById<Button>(R.id.btnExportJson).setOnClickListener {
-            val arr = JSONArray()
-            notes.forEach { arr.put(it) }
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("notes_backup", arr.toString(2)))
-            Toast.makeText(this, "Đã sao lưu JSON vào clipboard", Toast.LENGTH_SHORT).show()
-        }
-
-        findViewById<Button>(R.id.btnImportJson).setOnClickListener {
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val raw = cm.primaryClip?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
-            if (raw.isEmpty()) {
-                Toast.makeText(this, "Clipboard chưa có JSON", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            try {
-                val arr = JSONArray(raw)
-                notes.clear()
-                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { notes.add(it) }
-                saveNotes()
-                renderNotes()
-                Toast.makeText(this, "Đã khôi phục ${notes.size} ghi chú", Toast.LENGTH_SHORT).show()
-            } catch (_: Exception) {
-                Toast.makeText(this, "JSON không hợp lệ", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) { renderNotes() }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
+        cbGlow.setOnCheckedChangeListener { _, _ -> applyPreviewStyle() }
+        buildColorPicker()
+        buildFilterChips()
+        applyPreviewStyle()
+        bindActions()
         loadNotes()
         renderNotes()
     }
@@ -164,122 +153,171 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                 tts?.language = Locale.getDefault()
             }
+            tts?.setSpeechRate(ttsSpeed)
             ttsReady = true
+        }
+    }
+
+    private fun bindActions() {
+        btnCancelEdit.setOnClickListener { clearEditMode() }
+        btnSaveNote.setOnClickListener {
+            val content = etContent.text.toString().trim()
+            if (content.isEmpty()) {
+                Toast.makeText(this, "Nhập nội dung trước khi lưu", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val now = SimpleDateFormat("HH:mm:ss d/M/yyyy", Locale.getDefault()).format(Date())
+            val topic = spTopic.selectedItem?.toString() ?: "Kỷ Niệm"
+            val existing = editingId?.let { id -> notes.find { it.optString("id") == id } }
+            if (existing != null) {
+                existing.put("topic", topic)
+                existing.put("time", "$now (đã sửa)")
+                existing.put("content", content)
+                existing.put("color", selectedColor)
+                existing.put("fontIndex", selectedFontIndex)
+                existing.put("fontSp", selectedFontSp)
+                existing.put("glow", cbGlow.isChecked)
+                Toast.makeText(this, "Đã cập nhật ghi chú", Toast.LENGTH_SHORT).show()
+            } else {
+                notes.add(0, JSONObject().apply {
+                    put("id", System.currentTimeMillis().toString())
+                    put("topic", topic); put("time", now); put("content", content)
+                    put("color", selectedColor); put("fontIndex", selectedFontIndex)
+                    put("fontSp", selectedFontSp); put("glow", cbGlow.isChecked); put("pinned", false)
+                })
+                Toast.makeText(this, "Đã lưu ghi chú", Toast.LENGTH_SHORT).show()
+            }
+            saveNotes(); clearEditMode(); renderNotes()
+        }
+        findViewById<Button>(R.id.btnUndoDelete).setOnClickListener {
+            val restored = lastDeleted ?: return@setOnClickListener
+            notes.add(lastDeletedIndex.coerceIn(0, notes.size), restored)
+            lastDeleted = null; uiHandler.removeCallbacks(hideUndoRunnable); llUndoBar.visibility = View.GONE
+            saveNotes(); renderNotes()
+        }
+        findViewById<Button>(R.id.btnExportJson).setOnClickListener {
+            val arr = JSONArray(); notes.forEach { arr.put(it) }
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("notes_backup", arr.toString(2)))
+            Toast.makeText(this, "Đã sao lưu JSON vào clipboard", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnImportJson).setOnClickListener {
+            val raw = (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
+            if (raw.isEmpty()) return@setOnClickListener
+            try {
+                val arr = JSONArray(raw); notes.clear()
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { notes.add(it) }
+                saveNotes(); renderNotes()
+            } catch (_: Exception) { Toast.makeText(this, "JSON không hợp lệ", Toast.LENGTH_SHORT).show() }
+        }
+        etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) { renderNotes() }
+        })
+    }
+
+    private fun clearEditMode() {
+        editingId = null; etContent.setText(""); tvFormTitle.text = "Nội dung ghi chú"
+        btnSaveNote.text = "Lưu Ghi Chú"; btnCancelEdit.visibility = View.GONE
+    }
+
+    private fun startEditNote(item: JSONObject) {
+        editingId = item.optString("id"); etContent.setText(item.optString("content"))
+        val topicIdx = topics.indexOf(item.optString("topic", "Kỷ Niệm"))
+        if (topicIdx >= 0) spTopic.setSelection(topicIdx)
+        selectedColor = item.optString("color", "#EC4899"); selectedFontIndex = item.optInt("fontIndex", 0); selectedFontSp = item.optInt("fontSp", 22)
+        spFont.setSelection(selectedFontIndex); sbFontSize.progress = (selectedFontSp - 16).coerceIn(0, 18); cbGlow.isChecked = item.optBoolean("glow", true)
+        buildColorPicker(); applyPreviewStyle(); tvFormTitle.text = "Đang sửa ghi chú"; btnSaveNote.text = "Cập nhật ghi chú"; btnCancelEdit.visibility = View.VISIBLE
+    }
+
+    private fun buildFilterChips() {
+        llFilterChips.removeAllViews()
+        for (f in filters) {
+            val active = f == selectedFilter
+            llFilterChips.addView(Button(this).apply {
+                text = f; isAllCaps = false; textSize = 12f
+                setTextColor(if (active) Color.WHITE else Color.parseColor("#9D174D"))
+                backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (active) "#EC4899" else "#FCE7F3"))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply { marginEnd = dp(6) }
+                setOnClickListener { selectedFilter = f; buildFilterChips(); renderNotes() }
+            })
         }
     }
 
     private fun buildColorPicker() {
         llColors.removeAllViews()
         for (hex in palette) {
-            val dot = View(this).apply {
+            llColors.addView(View(this).apply {
                 val size = dp(30)
                 layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(8) }
                 background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor(hex))
+                    shape = GradientDrawable.OVAL; setColor(Color.parseColor(hex))
                     setStroke(dp(if (hex == selectedColor) 3 else 0), Color.parseColor("#111827"))
                 }
-                setOnClickListener {
-                    selectedColor = hex
-                    buildColorPicker()
-                    applyPreviewStyle()
-                }
-            }
-            llColors.addView(dot)
+                setOnClickListener { selectedColor = hex; buildColorPicker(); applyPreviewStyle() }
+            })
         }
     }
 
-    private fun applyTypeface(tv: TextView, idx: Int) {
-        when (idx) {
-            1 -> tv.setTypeface(Typeface.SERIF, Typeface.ITALIC)
-            2 -> tv.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL)
-            else -> tv.setTypeface(Typeface.SANS_SERIF, Typeface.NORMAL)
-        }
-    }
+    private fun applyTypeface(tv: TextView, idx: Int) = tv.setTypeface(
+        when (idx) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF },
+        if (idx == 1) Typeface.ITALIC else Typeface.NORMAL
+    )
 
     private fun applyPreviewStyle() {
-        etContent.setTextColor(Color.parseColor(selectedColor))
-        etContent.textSize = selectedFontSp.toFloat()
+        etContent.setTextColor(Color.parseColor(selectedColor)); etContent.textSize = selectedFontSp.toFloat()
         applyTypeface(etContent, selectedFontIndex)
-        if (cbGlow.isChecked) {
-            etContent.setShadowLayer(8f, 0f, 0f, Color.parseColor("#F9A8D4"))
-        } else {
-            etContent.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-        }
+        etContent.setShadowLayer(if (cbGlow.isChecked) 8f else 0f, 0f, 0f, if (cbGlow.isChecked) Color.parseColor("#F9A8D4") else Color.TRANSPARENT)
     }
 
     private fun speakNote(text: String) {
-        if (!ttsReady) {
-            Toast.makeText(this, "TTS chưa sẵn sàng", Toast.LENGTH_SHORT).show()
-            return
-        }
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "note_speak")
+        if (!ttsReady) return
+        tts?.setSpeechRate(ttsSpeed); tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "note_speak")
     }
 
     private fun exportAudioWav(id: String, text: String) {
-        if (!ttsReady) {
-            Toast.makeText(this, "TTS chưa sẵn sàng để xuất âm thanh", Toast.LENGTH_SHORT).show()
-            return
-        }
+        if (!ttsReady) return
+        tts?.setSpeechRate(ttsSpeed)
         val tmpFile = File(cacheDir, "note_$id.wav")
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) {
-                runOnUiThread {
-                    val savedPath = saveWavToDownloads(tmpFile, "voicetogemini_$id.wav")
-                    val msg = if (savedPath != null) "Đã tải về: $savedPath" else "Đã lưu tạm: ${tmpFile.absolutePath}"
-                    Toast.makeText(this@NotesActivity, msg, Toast.LENGTH_LONG).show()
-                }
+                runOnUiThread { Toast.makeText(this@NotesActivity, "Đã tải về: ${saveWavToDownloads(tmpFile, "voicetogemini_$id.wav") ?: tmpFile.absolutePath}", Toast.LENGTH_LONG).show() }
             }
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                runOnUiThread {
-                    Toast.makeText(this@NotesActivity, "Lỗi xuất file âm thanh", Toast.LENGTH_SHORT).show()
-                }
-            }
+            @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) {}
         })
         tts?.synthesizeToFile(text, null, tmpFile, "tts_$id")
-    }
-
-    private fun loadNotes() {
-        notes.clear()
-        val raw = getSharedPreferences(prefsName, Context.MODE_PRIVATE).getString(prefsKey, "[]") ?: "[]"
-        try {
-            val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { notes.add(it) }
-        } catch (_: Exception) {}
-    }
-
-    private fun saveNotes() {
-        val arr = JSONArray()
-        notes.forEach { arr.put(it) }
-        getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putString(prefsKey, arr.toString()).apply()
     }
 
     private fun saveWavToDownloads(src: File, fileName: String): String? {
         if (!src.exists()) return null
         return try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                val values = android.content.ContentValues().apply {
-                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
-                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "audio/wav")
-                    put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/VoiceToGemini")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName); put(MediaStore.Downloads.MIME_TYPE, "audio/wav")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/VoiceToGemini")
                 }
-                val resolver = contentResolver
-                val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
-                resolver.openOutputStream(uri)?.use { out ->
-                    src.inputStream().use { it.copyTo(out) }
-                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+                contentResolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } }
                 "Download/VoiceToGemini/$fileName"
             } else {
-                val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "VoiceToGemini").apply { mkdirs() }
-                val dst = File(dir, fileName)
-                src.copyTo(dst, overwrite = true)
-                dst.absolutePath
+                val dst = File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VoiceToGemini").apply { mkdirs() }, fileName)
+                src.copyTo(dst, overwrite = true); dst.absolutePath
             }
-        } catch (_: Exception) {
-            null
-        }
+        } catch (_: Exception) { null }
+    }
+
+    private fun loadNotes() {
+        notes.clear()
+        try {
+            val arr = JSONArray(getSharedPreferences(prefsName, Context.MODE_PRIVATE).getString(prefsKey, "[]") ?: "[]")
+            for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { notes.add(it) }
+        } catch (_: Exception) {}
+    }
+
+    private fun saveNotes() {
+        val arr = JSONArray(); notes.forEach { arr.put(it) }
+        getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putString(prefsKey, arr.toString()).apply()
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -287,106 +325,42 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
     private fun renderNotes() {
         val q = etSearch.text.toString().trim().lowercase()
         val filtered = notes.filter {
-            if (q.isEmpty()) true
-            else it.optString("content").lowercase().contains(q) || it.optString("topic").lowercase().contains(q)
-        }
+            (selectedFilter == "Tất cả" || it.optString("topic", "Ghi chú") == selectedFilter) &&
+                (q.isEmpty() || it.optString("content").lowercase().contains(q) || it.optString("topic").lowercase().contains(q))
+        }.sortedByDescending { it.optBoolean("pinned", false) }
         llContainer.removeAllViews()
-
         for (item in filtered) {
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(14), dp(14), dp(14), dp(14))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(14).toFloat()
-                    setColor(Color.WHITE)
-                    setStroke(dp(1), Color.parseColor("#FBCFE8"))
-                }
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(12) }
-            }
-
-            val meta = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            meta.addView(TextView(this).apply {
-                text = item.optString("topic", "Ghi chú")
-                setTextColor(Color.parseColor("#DB2777"))
-                textSize = 12f
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            meta.addView(TextView(this).apply {
-                text = item.optString("time", "")
-                setTextColor(Color.parseColor("#6B7280"))
-                textSize = 12f
-            })
-            card.addView(meta)
-
+            val pinned = item.optBoolean("pinned", false)
             val content = item.optString("content")
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(14), dp(14), dp(14))
+                background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.WHITE); setStroke(dp(if (pinned) 2 else 1), Color.parseColor(if (pinned) "#EC4899" else "#FBCFE8")) }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+                setOnClickListener { startEditNote(item) }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(TextView(context).apply { text = (if (pinned) "📌 " else "") + item.optString("topic", "Ghi chú"); setTextColor(Color.parseColor("#DB2777")); textSize = 12f; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) })
+                addView(TextView(context).apply { text = item.optString("time", ""); setTextColor(Color.parseColor("#6B7280")); textSize = 12f })
+            })
             card.addView(TextView(this).apply {
-                text = content
-                val c = try { Color.parseColor(item.optString("color", "#EC4899")) } catch (_: Exception) { Color.parseColor("#EC4899") }
-                setTextColor(c)
-                textSize = item.optInt("fontSp", 22).toFloat()
-                applyTypeface(this, item.optInt("fontIndex", 0))
+                text = content; setTextColor(runCatching { Color.parseColor(item.optString("color", "#EC4899")) }.getOrDefault(Color.parseColor("#EC4899")))
+                textSize = item.optInt("fontSp", 22).toFloat(); applyTypeface(this, item.optInt("fontIndex", 0))
                 if (item.optBoolean("glow", true)) setShadowLayer(8f, 0f, 0f, Color.parseColor("#F9A8D4"))
                 setPadding(0, dp(8), 0, dp(10))
             })
-
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             val lp = LinearLayout.LayoutParams(0, dp(36), 1f)
-
-            row.addView(Button(this).apply {
-                text = "Đọc"
-                isAllCaps = false
-                textSize = 12f
-                setTextColor(Color.WHITE)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#EC4899"))
-                layoutParams = LinearLayout.LayoutParams(lp).apply { marginEnd = dp(3) }
-                setOnClickListener { speakNote(content) }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(Button(context).apply { text = "Đọc"; isAllCaps = false; textSize = 11f; setTextColor(Color.WHITE); backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EC4899")); layoutParams = LinearLayout.LayoutParams(lp).apply { marginEnd = dp(2) }; setOnClickListener { speakNote(content) } })
+                addView(Button(context).apply { text = "Tải WAV"; isAllCaps = false; textSize = 11f; setTextColor(Color.parseColor("#9D174D")); backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FCE7F3")); layoutParams = LinearLayout.LayoutParams(lp).apply { marginStart = dp(2); marginEnd = dp(2) }; setOnClickListener { exportAudioWav(item.optString("id", "note"), content) } })
+                addView(Button(context).apply { text = if (pinned) "Bỏ ghim" else "Ghim"; isAllCaps = false; textSize = 11f; setTextColor(Color.parseColor("#9D174D")); backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FDF2F8")); layoutParams = LinearLayout.LayoutParams(lp).apply { marginStart = dp(2); marginEnd = dp(2) }; setOnClickListener { item.put("pinned", !pinned); saveNotes(); renderNotes() } })
+                addView(Button(context).apply { text = "Chép"; isAllCaps = false; textSize = 11f; setTextColor(Color.parseColor("#BE185D")); backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FDF2F8")); layoutParams = LinearLayout.LayoutParams(lp).apply { marginStart = dp(2); marginEnd = dp(2) }; setOnClickListener { (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("note", content)); Toast.makeText(this@NotesActivity, "Đã sao chép", Toast.LENGTH_SHORT).show() } })
+                addView(Button(context).apply { text = "Xóa"; isAllCaps = false; textSize = 11f; setTextColor(Color.parseColor("#BE185D")); backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FDF2F8")); layoutParams = LinearLayout.LayoutParams(lp).apply { marginStart = dp(2) }; setOnClickListener { lastDeletedIndex = notes.indexOf(item); lastDeleted = item; notes.remove(item); saveNotes(); renderNotes(); llUndoBar.visibility = View.VISIBLE; uiHandler.removeCallbacks(hideUndoRunnable); uiHandler.postDelayed(hideUndoRunnable, 5000) } })
             })
-            row.addView(Button(this).apply {
-                text = "Tải WAV"
-                isAllCaps = false
-                textSize = 12f
-                setTextColor(Color.parseColor("#9D174D"))
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#FCE7F3"))
-                layoutParams = LinearLayout.LayoutParams(lp).apply { marginStart = dp(3); marginEnd = dp(3) }
-                setOnClickListener { exportAudioWav(item.optString("id", "note"), content) }
-            })
-            row.addView(Button(this).apply {
-                text = "Sao chép"
-                isAllCaps = false
-                textSize = 12f
-                setTextColor(Color.parseColor("#BE185D"))
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#FDF2F8"))
-                layoutParams = LinearLayout.LayoutParams(lp).apply { marginStart = dp(3); marginEnd = dp(3) }
-                setOnClickListener {
-                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("note", content))
-                    Toast.makeText(this@NotesActivity, "Đã sao chép", Toast.LENGTH_SHORT).show()
-                }
-            })
-            row.addView(Button(this).apply {
-                text = "Xóa"
-                isAllCaps = false
-                textSize = 12f
-                setTextColor(Color.parseColor("#BE185D"))
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#FDF2F8"))
-                layoutParams = LinearLayout.LayoutParams(lp).apply { marginStart = dp(3) }
-                setOnClickListener {
-                    notes.remove(item)
-                    saveNotes()
-                    renderNotes()
-                }
-            })
-            card.addView(row)
             llContainer.addView(card)
         }
     }
 
-    override fun onDestroy() {
-        tts?.stop()
-        tts?.shutdown()
-        super.onDestroy()
-    }
+    override fun onDestroy() { uiHandler.removeCallbacks(hideUndoRunnable); tts?.stop(); tts?.shutdown(); super.onDestroy() }
 }
