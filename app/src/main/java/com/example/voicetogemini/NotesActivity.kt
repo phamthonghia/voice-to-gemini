@@ -31,7 +31,7 @@ class NotesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_notes)
+        try { setContentView(R.layout.activity_notes) } catch (e: Exception) { android.widget.Toast.makeText(this, "Lỗi mở Ghi chú: ${e.message}", android.widget.Toast.LENGTH_LONG).show(); finish(); return }
 
         etTitle = findViewById(R.id.etNoteTitle)
         etTags = findViewById(R.id.etNoteTags)
