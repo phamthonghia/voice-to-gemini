@@ -77,6 +77,27 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         try {
             setContentView(R.layout.activity_notes)
+
+        val btnTogglePopup = android.widget.Button(this).apply {
+            text = if (isPopupEnabled()) "Popup: Bật" else "Popup: Tắt"
+            isAllCaps = false
+            setOnClickListener {
+                val next = !isPopupEnabled()
+                setPopupEnabled(next)
+                text = if (next) "Popup: Bật" else "Popup: Tắt"
+                android.widget.Toast.makeText(
+                    this@NotesActivity,
+                    if (next) "Đã bật popup" else "Đã tắt popup",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        (findViewById<android.view.View>(android.R.id.content) as? android.view.ViewGroup)
+            ?.getChildAt(0)?.let { root ->
+                if (root is android.widget.LinearLayout) {
+                    root.addView(btnTogglePopup, 0)
+                }
+            }
         } catch (e: Exception) {
             Toast.makeText(this, "Lỗi mở Ghi chú: ${e.message}", Toast.LENGTH_LONG).show()
             finish()
@@ -465,4 +486,10 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() { uiHandler.removeCallbacks(hideUndoRunnable); tts?.stop(); tts?.shutdown(); super.onDestroy() }
+
+    private fun popupPrefs() = getSharedPreferences("popup_prefs", android.content.Context.MODE_PRIVATE)
+    private fun isPopupEnabled(): Boolean = popupPrefs().getBoolean("popup_enabled", true)
+    private fun setPopupEnabled(enabled: Boolean) {
+        popupPrefs().edit().putBoolean("popup_enabled", enabled).apply()
+    }
 }
