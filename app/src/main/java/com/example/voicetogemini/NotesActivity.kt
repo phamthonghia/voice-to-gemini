@@ -92,12 +92,27 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                 ).show()
             }
         }
-        (findViewById<android.view.View>(android.R.id.content) as? android.view.ViewGroup)
-            ?.getChildAt(0)?.let { root ->
-                if (root is android.widget.LinearLayout) {
-                    root.addView(btnTogglePopup, 0)
+        val contentRoot = findViewById<android.view.ViewGroup>(android.R.id.content)
+        fun findFirstHorizontalRow(v: android.view.View?): android.widget.LinearLayout? {
+            if (v is android.widget.LinearLayout && v.orientation == android.widget.LinearLayout.HORIZONTAL && v.childCount >= 2) {
+                return v
+            }
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) {
+                    val found = findFirstHorizontalRow(v.getChildAt(i))
+                    if (found != null) return found
                 }
             }
+            return null
+        }
+        val topRow = findFirstHorizontalRow(contentRoot?.getChildAt(0))
+        if (topRow != null) {
+            btnTogglePopup.textSize = 12f
+            btnTogglePopup.setPadding(16, 4, 16, 4)
+            topRow.addView(btnTogglePopup, 0)
+        } else if (contentRoot?.getChildAt(0) is android.widget.LinearLayout) {
+            (contentRoot.getChildAt(0) as android.widget.LinearLayout).addView(btnTogglePopup, 0)
+        }
         } catch (e: Exception) {
             Toast.makeText(this, "Lỗi mở Ghi chú: ${e.message}", Toast.LENGTH_LONG).show()
             finish()
