@@ -221,13 +221,14 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             Toast.makeText(this, "TTS chưa sẵn sàng để xuất âm thanh", Toast.LENGTH_SHORT).show()
             return
         }
-        val outDir = File(getExternalFilesDir(null), "audio").apply { mkdirs() }
-        val outFile = File(outDir, "note_$id.wav")
+        val tmpFile = File(cacheDir, "note_$id.wav")
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) {
                 runOnUiThread {
-                    Toast.makeText(this@NotesActivity, "Đã lưu: ${outFile.absolutePath}", Toast.LENGTH_LONG).show()
+                    val savedPath = saveWavToDownloads(tmpFile, "voicetogemini_$id.wav")
+                    val msg = if (savedPath != null) "Đã tải về: $savedPath" else "Đã lưu tạm: ${tmpFile.absolutePath}"
+                    Toast.makeText(this@NotesActivity, msg, Toast.LENGTH_LONG).show()
                 }
             }
             @Deprecated("Deprecated in Java")
@@ -237,7 +238,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                 }
             }
         })
-        tts?.synthesizeToFile(text, null, outFile, "tts_$id")
+        tts?.synthesizeToFile(text, null, tmpFile, "tts_$id")
     }
 
     private fun loadNotes() {
