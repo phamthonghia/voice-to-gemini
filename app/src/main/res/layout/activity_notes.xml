@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFF9FB"
+    android:background="#FFF5F8"
     android:fillViewport="true">
 
     <LinearLayout
@@ -22,7 +22,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="savelenh"
+                android:text="Ghi chú"
                 android:textColor="#DB2777"
                 android:textSize="22sp"
                 android:textStyle="bold" />
@@ -38,114 +38,179 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <EditText
-            android:id="@+id/etNoteTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="#FFFFFF"
-            android:hint="Tên lệnh (vd: Git status)"
-            android:padding="12dp"
-            android:textColor="#1F2937"
-            android:textColorHint="#9CA3AF"
-            android:textSize="14sp" />
-
-        <EditText
-            android:id="@+id/etNoteTags"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="#FFFFFF"
-            android:hint="Tag, phân cách dấu phẩy (vd: git, termux)"
-            android:padding="12dp"
-            android:textColor="#1F2937"
-            android:textColorHint="#9CA3AF"
-            android:textSize="14sp" />
-
-        <EditText
-            android:id="@+id/etNoteContent"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="#FFFFFF"
-            android:gravity="top|start"
-            android:hint="Nội dung lệnh hoặc code..."
-            android:inputType="textMultiLine"
-            android:minLines="4"
-            android:padding="12dp"
-            android:textColor="#1F2937"
-            android:textColorHint="#9CA3AF"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btnSaveNote"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginBottom="8dp"
-            android:backgroundTint="#EC4899"
-            android:text="Lưu lệnh vào máy"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:orientation="horizontal">
+            android:layout_marginBottom="12dp"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Nội dung ghi chú"
+                android:textColor="#374151"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etNoteContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="#FFF9FB"
+                android:gravity="top|start"
+                android:hint="Viết hoặc đọc ghi chú của bạn..."
+                android:inputType="textMultiLine"
+                android:minLines="3"
+                android:padding="10dp"
+                android:textColor="#1F2937"
+                android:textColorHint="#9CA3AF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="Phông chữ"
+                android:textColor="#374151"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spFont"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginBottom="10dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Màu chữ"
+                android:textColor="#374151"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/llColors"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:orientation="horizontal" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Cỡ chữ"
+                    android:textColor="#374151"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvFontSizeLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="22sp"
+                    android:textColor="#DB2777"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/sbFontSize"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:max="18"
+                android:progress="6" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="Chủ đề"
+                android:textColor="#374151"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spTopic"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginBottom="10dp" />
+
+            <CheckBox
+                android:id="@+id/cbGlow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:checked="true"
+                android:text="Phát sáng nhẹ"
+                android:textColor="#374151" />
 
             <Button
-                android:id="@+id/btnExportJson"
-                android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:backgroundTint="#7C3AED"
-                android:text="Sao lưu (.json)"
+                android:id="@+id/btnSaveNote"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginBottom="8dp"
+                android:backgroundTint="#EC4899"
+                android:text="Lưu Ghi Chú"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp" />
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btnImportJson"
-                android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:backgroundTint="#0F766E"
-                android:text="Khôi phục (.json)"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnExportJson"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#FCE7F3"
+                    android:text="Sao lưu (.json)"
+                    android:textAllCaps="false"
+                    android:textColor="#BE185D"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnImportJson"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#FCE7F3"
+                    android:text="Khôi phục (.json)"
+                    android:textAllCaps="false"
+                    android:textColor="#BE185D"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <EditText
             android:id="@+id/etSearchNote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="10dp"
             android:background="#FFFFFF"
-            android:hint="Tìm kiếm tên, lệnh hoặc tag..."
-            android:padding="10dp"
+            android:hint="Tìm kiếm ghi chú hoặc chủ đề..."
+            android:padding="12dp"
             android:textColor="#1F2937"
             android:textColorHint="#9CA3AF"
             android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/tvCountChip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="#9333EA"
-            android:paddingLeft="12dp"
-            android:paddingTop="5dp"
-            android:paddingRight="12dp"
-            android:paddingBottom="5dp"
-            android:text="Tất cả (0)"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/llNotesContainer"
