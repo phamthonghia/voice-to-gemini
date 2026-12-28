@@ -28,6 +28,17 @@
                 android:textStyle="bold" />
 
             <Button
+                android:id="@+id/btnLoopTts"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:backgroundTint="#FCE7F3"
+                android:text="Lặp: Tắt"
+                android:textAllCaps="false"
+                android:textColor="#9D174D"
+                android:textSize="12sp" />
+
+            <Button
                 android:id="@+id/btnStopTts"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"

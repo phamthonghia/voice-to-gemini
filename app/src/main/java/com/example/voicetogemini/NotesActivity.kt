@@ -53,6 +53,8 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var ttsSpeed = 1.0f
+    private var loopTts = false
+    private var lastSpokenText = ""
 
     private val palette = listOf("#EC4899", "#7E22CE", "#D97706", "#0F766E", "#2563EB", "#271B24")
     private val topics = listOf("Kỷ Niệm", "Ghi chú", "Lệnh")
@@ -101,7 +103,16 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         llContainer = findViewById(R.id.llNotesContainer)
 
         findViewById<Button>(R.id.btnBackMain).setOnClickListener { finish() }
+        val btnLoop = findViewById<Button>(R.id.btnLoopTts)
+        btnLoop?.setOnClickListener {
+            loopTts = !loopTts
+            btnLoop.text = if (loopTts) "Lặp: Bật" else "Lặp: Tắt"
+            btnLoop.backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (loopTts) "#EC4899" else "#FCE7F3"))
+            btnLoop.setTextColor(if (loopTts) Color.WHITE else Color.parseColor("#9D174D"))
+            if (!loopTts) uiHandler.removeCallbacksAndMessages("tts_loop")
+        }
         findViewById<Button>(R.id.btnStopTts).setOnClickListener {
+            uiHandler.removeCallbacksAndMessages("tts_loop")
             tts?.stop()
             Toast.makeText(this, "Đã dừng đọc", Toast.LENGTH_SHORT).show()
         }
@@ -313,7 +324,25 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun speakNote(text: String) {
         if (!ttsReady) return
-        tts?.setSpeechRate(ttsSpeed); tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "note_speak")
+        lastSpokenText = text
+        uiHandler.removeCallbacksAndMessages("tts_loop")
+        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {
+                if (utteranceId == "note_speak" && loopTts && lastSpokenText.isNotEmpty()) {
+                    uiHandler.postAtTime({
+                        if (loopTts && ttsReady) {
+                            tts?.setSpeechRate(ttsSpeed)
+                            tts?.speak(lastSpokenText, TextToSpeech.QUEUE_FLUSH, null, "note_speak")
+                        }
+                    }, "tts_loop", android.os.SystemClock.uptimeMillis() + 600L)
+                }
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {}
+        })
+        tts?.setSpeechRate(ttsSpeed)
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "note_speak")
     }
 
     private fun exportAudioWav(id: String, text: String) {
