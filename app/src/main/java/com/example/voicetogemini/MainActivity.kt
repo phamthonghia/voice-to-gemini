@@ -74,6 +74,31 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(R.layout.activity_main)
         findViewById<android.widget.Button>(R.id.btnOpenNotesPage)?.setOnClickListener { startActivity(android.content.Intent(this, NotesActivity::class.java)) }
+        findViewById<android.widget.Button>(R.id.btnQuickAddNote)?.setOnClickListener {
+            val content = etContent.text?.toString()?.trim().orEmpty()
+            if (content.isEmpty()) {
+                android.widget.Toast.makeText(this, "Chưa có nội dung để lưu", android.widget.Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val sp = getSharedPreferences("savelenh_notes_prefs", android.content.Context.MODE_PRIVATE)
+            val arr = try { org.json.JSONArray(sp.getString("notes_json", "[]") ?: "[]") } catch (_: Exception) { org.json.JSONArray() }
+            val sdf = java.text.SimpleDateFormat("HH:mm dd/MM/yyyy", java.util.Locale.getDefault())
+            val item = org.json.JSONObject().apply {
+                put("id", System.currentTimeMillis().toString())
+                put("title", "Ghi chú " + sdf.format(java.util.Date()))
+                put("tags", "voice")
+                put("content", content)
+                put("pinned", false)
+            }
+            val next = org.json.JSONArray()
+            next.put(item)
+            for (i in 0 until arr.length()) {
+                next.put(arr.get(i))
+            }
+            sp.edit().putString("notes_json", next.toString()).apply()
+            android.widget.Toast.makeText(this, "Đã thêm vào Ghi chú", android.widget.Toast.LENGTH_SHORT).show()
+        }
+
 
 
         ensureOverlayAndStart()
