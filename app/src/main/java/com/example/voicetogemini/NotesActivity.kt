@@ -259,6 +259,47 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+
+    private fun formatStudySpannable(raw: String, baseSp: Int, fallbackColor: Int): CharSequence {
+        val sb = android.text.SpannableStringBuilder()
+        val lines = raw.lines()
+        var currentSectionColor = Color.parseColor("#6B7280")
+
+        lines.forEachIndexed { idx, line ->
+            val trimmed = line.trim()
+            val start = sb.length
+            sb.append(line)
+            val end = sb.length
+
+            if (trimmed.isNotEmpty() && end > start) {
+                val isRoman = Regex("^(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\s]|$)").containsMatchIn(trimmed)
+                val isNumbered = Regex("^\\d+([.:)\\s]|$)").containsMatchIn(trimmed)
+
+                when {
+                    isRoman -> {
+                        sb.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#1D4ED8")), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.35f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        currentSectionColor = Color.parseColor("#6B7280")
+                    }
+                    isNumbered -> {
+                        val isRedTopic = trimmed.lowercase().contains("công dụng") || trimmed.lowercase().contains("lưu ý") || trimmed.lowercase().contains("tác hại")
+                        val headingColor = if (isRedTopic) Color.parseColor("#DC2626") else fallbackColor
+                        sb.setSpan(android.text.style.ForegroundColorSpan(headingColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.08f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        currentSectionColor = if (isRedTopic) Color.parseColor("#DC2626") else Color.parseColor("#6B7280")
+                    }
+                    else -> {
+                        sb.setSpan(android.text.style.ForegroundColorSpan(currentSectionColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+            }
+            if (idx < lines.lastIndex) sb.append("\n")
+        }
+        return sb
+    }
+
     private fun applyTypeface(tv: TextView, idx: Int) = tv.setTypeface(
         when (idx) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF },
         if (idx == 1) Typeface.ITALIC else Typeface.NORMAL
@@ -344,9 +385,12 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                 addView(TextView(context).apply { text = item.optString("time", ""); setTextColor(Color.parseColor("#6B7280")); textSize = 12f })
             })
             card.addView(TextView(this).apply {
-                text = content; setTextColor(runCatching { Color.parseColor(item.optString("color", "#EC4899")) }.getOrDefault(Color.parseColor("#EC4899")))
-                textSize = item.optInt("fontSp", 22).toFloat(); applyTypeface(this, item.optInt("fontIndex", 0))
-                if (item.optBoolean("glow", true)) setShadowLayer(8f, 0f, 0f, Color.parseColor("#F9A8D4"))
+                val baseColor = runCatching { Color.parseColor(item.optString("color", "#EC4899")) }.getOrDefault(Color.parseColor("#EC4899"))
+                val spSize = item.optInt("fontSp", 20)
+                text = formatStudySpannable(content, spSize, baseColor)
+                textSize = spSize.toFloat()
+                applyTypeface(this, item.optInt("fontIndex", 0))
+                if (item.optBoolean("glow", true)) setShadowLayer(6f, 0f, 0f, Color.parseColor("#F9A8D4"))
                 setPadding(0, dp(8), 0, dp(10))
             })
             val lp = LinearLayout.LayoutParams(0, dp(36), 1f)
