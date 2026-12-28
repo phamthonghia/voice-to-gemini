@@ -11,11 +11,11 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.*
-import androidx.appcompat.app.AppCompatActivity
+import android.app.Activity
 import org.json.JSONArray
 import org.json.JSONObject
 
-class NotesActivity : AppCompatActivity() {
+class NotesActivity : Activity() {
 
     private val prefsName = "savelenh_notes_prefs"
     private val prefsKey = "notes_json"
