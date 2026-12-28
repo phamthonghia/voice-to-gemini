@@ -177,4 +177,19 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+
+    <Button
+        android:id="@+id/btnOpenNotesPage"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="14dp"
+        android:backgroundTint="#FCE7F3"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:text="Ghi chú"
+        android:textAllCaps="false"
+        android:textColor="#9D174D"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 </FrameLayout>

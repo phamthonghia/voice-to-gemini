@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity() {
             registerReceiver(clearOverlayReceiver, filter)
         }
         setContentView(R.layout.activity_main)
+        findViewById<android.widget.Button>(R.id.btnOpenNotesPage)?.setOnClickListener { startActivity(android.content.Intent(this, NotesActivity::class.java)) }
+
 
         ensureOverlayAndStart()
         consumeStartMicIntent(intent)
