@@ -408,7 +408,36 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
                 setOnClickListener { startEditNote(item) }
             }
-            card.addView(LinearLayout(this).apply {
+            val headerRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(TextView(context).apply {
+                    text = (if (pinned) "📌 " else "") + item.optString("topic", "Ghi chú")
+                    setTextColor(Color.parseColor("#DB2777"))
+                    textSize = 12f
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                addView(Button(context).apply {
+                    tag = "btnHeartRead"
+                    text = "🔊 Đọc"
+                    isAllCaps = false
+                    textSize = 11f
+                    setTextColor(Color.WHITE)
+                    backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EC4899"))
+                    minimumWidth = 0
+                    minWidth = 0
+                    setPadding(dp(10), 0, dp(10), 0)
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(30)).apply { marginEnd = dp(6) }
+                    setOnClickListener { speakNote(content) }
+                })
+                addView(TextView(context).apply {
+                    text = item.optString("time", "")
+                    setTextColor(Color.parseColor("#6B7280"))
+                    textSize = 12f
+                })
+            }
+            card.addView(headerRow)
+            if (false) card.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 addView(TextView(context).apply { text = (if (pinned) "📌 " else "") + item.optString("topic", "Ghi chú"); setTextColor(Color.parseColor("#DB2777")); textSize = 12f; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) })
                 addView(TextView(context).apply { text = item.optString("time", ""); setTextColor(Color.parseColor("#6B7280")); textSize = 12f })
