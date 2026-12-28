@@ -84,6 +84,12 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener {
                 val next = !isPopupEnabled()
                 setPopupEnabled(next)
+                val overlayIntent = android.content.Intent(this@NotesActivity, FloatingOverlayService::class.java)
+                if (next) {
+                    try { startService(overlayIntent) } catch (_: Exception) {}
+                } else {
+                    stopService(overlayIntent)
+                }
                 text = if (next) "Popup: Bật" else "Popup: Tắt"
                 android.widget.Toast.makeText(
                     this@NotesActivity,

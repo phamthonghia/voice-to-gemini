@@ -56,6 +56,12 @@ public class FloatingOverlayService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        boolean popupEnabled = getSharedPreferences("popup_prefs", MODE_PRIVATE).getBoolean("popup_enabled", true);
+        if (!popupEnabled) {
+            stopSelf();
+            return;
+        }
+
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         createBubbleView();
         createPanelView();
