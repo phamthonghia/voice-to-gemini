@@ -110,6 +110,46 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/llNoteActionsTop"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:orientation="horizontal">
+
+        <Button
+        android:id="@+id/btnQuickAddNote"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_weight="1"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="0dp"
+        android:backgroundTint="#EC4899"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:text="+ Ghi chú"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+        <Button
+        android:id="@+id/btnOpenNotesPage"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_weight="1"
+        android:layout_marginStart="6dp"
+        android:backgroundTint="#FCE7F3"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:text="Ghi chú"
+        android:textAllCaps="false"
+        android:textColor="#9D174D"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
         <!-- Khung thông báo trạng thái / cảnh báo -->
         <TextView
             android:id="@+id/tvNotice"
@@ -178,34 +218,5 @@
         </LinearLayout>
     </LinearLayout>
 
-    <Button
-        android:id="@+id/btnOpenNotesPage"
-        android:layout_width="wrap_content"
-        android:layout_height="36dp"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="14dp"
-        android:backgroundTint="#FCE7F3"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:text="Ghi chú"
-        android:textAllCaps="false"
-        android:textColor="#9D174D"
-        android:textSize="12sp"
-        android:textStyle="bold" />
 
-    <Button
-        android:id="@+id/btnQuickAddNote"
-        android:layout_width="wrap_content"
-        android:layout_height="36dp"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="100dp"
-        android:layout_marginBottom="14dp"
-        android:backgroundTint="#EC4899"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:text="+ Ghi chú"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp"
-        android:textStyle="bold" />
 </FrameLayout>
