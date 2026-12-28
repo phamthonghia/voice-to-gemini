@@ -256,6 +256,32 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putString(prefsKey, arr.toString()).apply()
     }
 
+    private fun saveWavToDownloads(src: File, fileName: String): String? {
+        if (!src.exists()) return null
+        return try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "audio/wav")
+                    put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/VoiceToGemini")
+                }
+                val resolver = contentResolver
+                val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+                resolver.openOutputStream(uri)?.use { out ->
+                    src.inputStream().use { it.copyTo(out) }
+                }
+                "Download/VoiceToGemini/$fileName"
+            } else {
+                val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "VoiceToGemini").apply { mkdirs() }
+                val dst = File(dir, fileName)
+                src.copyTo(dst, overwrite = true)
+                dst.absolutePath
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     private fun renderNotes() {
