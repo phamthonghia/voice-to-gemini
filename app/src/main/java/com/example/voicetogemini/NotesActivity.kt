@@ -515,20 +515,21 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
 private fun parseNoteAlarmMillis(text: String): Long? {
-    val m = Regex("""\b([01]?\d|2[0-3])\s*(?:h|:)\s*([0-5]\d)?\b""", RegexOption.IGNORE_CASE).find(text) ?: return null
-    val hour = m.groupValues[1].toInt()
-    val minute = m.groupValues[2].ifEmpty { "0" }.toInt()
-    val cal = java.util.Calendar.getInstance().apply {
-        set(java.util.Calendar.HOUR_OF_DAY, hour)
-        set(java.util.Calendar.MINUTE, minute)
-        set(java.util.Calendar.SECOND, 0)
-        set(java.util.Calendar.MILLISECOND, 0)
-        if (timeInMillis <= System.currentTimeMillis()) {
-            add(java.util.Calendar.DAY_OF_YEAR, 1)
+        val regex = Regex("""\b([01]?\d|2[0-3])\s*(?:h|g|:)\s*([0-5]\d)?\b""", RegexOption.IGNORE_CASE)
+        val m = regex.find(text) ?: return null
+        val hour = m.groupValues[1].toInt()
+        val minute = m.groupValues[2].ifEmpty { "0" }.toInt()
+        val cal = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, hour)
+            set(java.util.Calendar.MINUTE, minute)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) {
+                add(java.util.Calendar.DAY_OF_YEAR, 1)
+            }
         }
+        return cal.timeInMillis
     }
-    return cal.timeInMillis
-}
 
 private fun scheduleNoteAlarm(noteText: String) {
     val triggerAt = parseNoteAlarmMillis(noteText) ?: return
