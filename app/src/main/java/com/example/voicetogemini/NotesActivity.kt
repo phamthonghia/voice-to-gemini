@@ -318,9 +318,9 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         val sb = android.text.SpannableStringBuilder()
         val lines = raw.lines()
         var currentSectionColor = android.graphics.Color.parseColor("#6B7280")
-        val romanRegex = Regex("^(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\s]|$)")
-        val numRegex = Regex("^\d+([.:)\s]|$)")
-        val alphaRegex = Regex("^[a-zA-Z]([.):\s]|$)")
+        val romanRegex = Regex("^(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\s]|$)")
+        val numRegex = Regex("^\\d+([.:)\\s]|$)")
+        val alphaRegex = Regex("^[a-zA-Z]([.):\\s]|$)")
 
         lines.forEachIndexed { idx, line ->
             val trimmed = line.trim()
@@ -357,8 +357,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                     }
                 }
             }
-            if (idx < lines.lastIndex) sb.append("
-")
+            if (idx < lines.lastIndex) sb.append("\n")
         }
         return sb
     }
