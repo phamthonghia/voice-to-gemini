@@ -604,6 +604,10 @@ private fun scheduleNoteAlarm(noteText: String) {
         seekVol?.progress = bgmVolume
         updateBgmUi()
 
+        btnToggle?.isEnabled = true
+        btnToggle?.isClickable = true
+        btnPick?.isEnabled = true
+        btnPick?.isClickable = true
         btnToggle?.setOnClickListener {
             bgmEnabled = !bgmEnabled
             bgmPrefs.edit().putBoolean("bgm_enabled", bgmEnabled).apply()
@@ -620,7 +624,19 @@ private fun scheduleNoteAlarm(noteText: String) {
                         android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                 )
             }
-            startActivityForResult(intent, pickBgmRequestCode)
+            try {
+                startActivityForResult(intent, pickBgmRequestCode)
+            } catch (_: Exception) {
+                try {
+                    val fallback = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        type = "audio/*"
+                    }
+                    startActivityForResult(fallback, pickBgmRequestCode)
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(this, "Không mở được trình chọn nhạc", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         seekVol?.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
