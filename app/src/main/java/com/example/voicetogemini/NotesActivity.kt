@@ -331,14 +331,14 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
 
                 when {
                     isRoman -> {
-                        sb.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#880E4F")), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#7F1D1D")), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.RelativeSizeSpan(1.25f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         currentSectionColor = Color.parseColor("#374151")
                     }
                     isNumbered -> {
                         val isRedTopic = trimmed.lowercase().contains("công dụng") || trimmed.lowercase().contains("lưu ý") || trimmed.lowercase().contains("tác hại")
-                        val headingColor = if (isRedTopic) Color.parseColor("#C62828") else Color.parseColor("#00695C")
+                        val headingColor = if (isRedTopic) Color.parseColor("#C62828") else Color.parseColor("#0F766E")
                         sb.setSpan(android.text.style.ForegroundColorSpan(headingColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.RelativeSizeSpan(1.05f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -491,7 +491,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                 text = formatStudySpannable(content, spSize, baseColor)
                 textSize = spSize.toFloat()
                 applyTypeface(this, item.optInt("fontIndex", 0))
-                if (item.optBoolean("glow", true)) setShadowLayer(2f, 0f, 0f, Color.parseColor("#F9A8D4"))
+                if (item.optBoolean("glow", false)) setShadowLayer(1f, 0f, 0f, Color.parseColor("#F9A8D4"))
                 setPadding(0, dp(8), 0, dp(10))
             })
             val lp = LinearLayout.LayoutParams(0, dp(36), 1f)
