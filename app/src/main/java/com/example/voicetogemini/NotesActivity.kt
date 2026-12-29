@@ -331,18 +331,18 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
 
                 when {
                     isRoman -> {
-                        sb.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#1D4ED8")), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#AD1457")), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        sb.setSpan(android.text.style.RelativeSizeSpan(1.35f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        currentSectionColor = Color.parseColor("#6B7280")
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.25f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        currentSectionColor = Color.parseColor("#37474F")
                     }
                     isNumbered -> {
                         val isRedTopic = trimmed.lowercase().contains("công dụng") || trimmed.lowercase().contains("lưu ý") || trimmed.lowercase().contains("tác hại")
-                        val headingColor = if (isRedTopic) Color.parseColor("#DC2626") else fallbackColor
+                        val headingColor = if (isRedTopic) Color.parseColor("#DC2626") else Color.parseColor("#00695C")
                         sb.setSpan(android.text.style.ForegroundColorSpan(headingColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        sb.setSpan(android.text.style.RelativeSizeSpan(1.08f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        currentSectionColor = if (isRedTopic) Color.parseColor("#DC2626") else Color.parseColor("#6B7280")
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.05f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        currentSectionColor = if (isRedTopic) Color.parseColor("#DC2626") else Color.parseColor("#00695C")
                     }
                     else -> {
                         sb.setSpan(android.text.style.ForegroundColorSpan(currentSectionColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
