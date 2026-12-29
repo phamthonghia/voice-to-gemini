@@ -326,30 +326,31 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             val end = sb.length
 
             if (trimmed.isNotEmpty() && end > start) {
-                val isRoman = Regex("^(M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3}))([.:)\\s]|$)").containsMatchIn(trimmed)
-                val isNumbered = Regex("^\\d+([.:)\\s]|$)").containsMatchIn(trimmed)
+                val isRoman = Regex("^(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\s]|$)").containsMatchIn(trimmed)
+                val isNumbered = Regex("^\d+([.:)\s]|$)").containsMatchIn(trimmed)
 
                 when {
                     isRoman -> {
-                        sb.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#7F1D1D")), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#1D4ED8")), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        sb.setSpan(android.text.style.RelativeSizeSpan(1.25f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        currentSectionColor = Color.parseColor("#374151")
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.35f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        currentSectionColor = Color.parseColor("#6B7280")
                     }
                     isNumbered -> {
                         val isRedTopic = trimmed.lowercase().contains("công dụng") || trimmed.lowercase().contains("lưu ý") || trimmed.lowercase().contains("tác hại")
-                        val headingColor = if (isRedTopic) Color.parseColor("#C62828") else Color.parseColor("#0F766E")
+                        val headingColor = if (isRedTopic) Color.parseColor("#DC2626") else fallbackColor
                         sb.setSpan(android.text.style.ForegroundColorSpan(headingColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        sb.setSpan(android.text.style.RelativeSizeSpan(1.05f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        currentSectionColor = Color.parseColor("#374151")
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.08f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        currentSectionColor = if (isRedTopic) Color.parseColor("#DC2626") else Color.parseColor("#6B7280")
                     }
                     else -> {
                         sb.setSpan(android.text.style.ForegroundColorSpan(currentSectionColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                 }
             }
-            if (idx < lines.lastIndex) sb.append("\n")
+            if (idx < lines.lastIndex) sb.append("
+")
         }
         return sb
     }
@@ -491,7 +492,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                 text = formatStudySpannable(content, spSize, baseColor)
                 textSize = spSize.toFloat()
                 applyTypeface(this, item.optInt("fontIndex", 0))
-                if (item.optBoolean("glow", false)) setShadowLayer(1f, 0f, 0f, Color.parseColor("#F9A8D4"))
+                if (item.optBoolean("glow", true)) setShadowLayer(6f, 0f, 0f, Color.parseColor("#F9A8D4"))
                 setPadding(0, dp(8), 0, dp(10))
             })
             val lp = LinearLayout.LayoutParams(0, dp(36), 1f)
