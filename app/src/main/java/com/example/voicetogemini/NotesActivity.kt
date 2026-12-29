@@ -33,8 +33,343 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
     private var bgmEnabled = false
     private var bgmVolume = 20
     private var bgmUriStr: String? = null
-    private val bgmPrefs by lazy { getSharedPreferences("notes_bgm_prefs", MODE_PRIVATE) }
     private val pickBgmRequestCode = 9401
+    private val bgmPrefs by lazy { getSharedPreferences("notes_bgm_prefs", MODE_PRIVATE) }
+
+
+    private val prefsName = "savelenh_notes_prefs"
+    private val prefsKey = "notes_json"
+
+    private lateinit var tvFormTitle: TextView
+    private lateinit var etContent: EditText
+    private lateinit var etSearch: EditText
+    private lateinit var spFont: Spinner
+    private lateinit var spTopic: Spinner
+    private lateinit var sbFontSize: SeekBar
+    private lateinit var tvFontSizeLabel: TextView
+    private lateinit var sbTtsSpeed: SeekBar
+    private lateinit var tvTtsSpeedLabel: TextView
+    private lateinit var cbGlow: CheckBox
+    private lateinit var btnSaveNote: Button
+    private lateinit var btnCancelEdit: Button
+    private lateinit var llColors: LinearLayout
+    private lateinit var llFilterChips: LinearLayout
+    private lateinit var llUndoBar: LinearLayout
+    private lateinit var llContainer: LinearLayout
+
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var ttsSpeed = 1.0f
+    private var loopTts = false
+    private var lastSpokenText = ""
+
+    private val palette = listOf("#EC4899", "#7E22CE", "#D97706", "#0F766E", "#2563EB", "#271B24")
+    private val topics = listOf("Kỷ Niệm", "Ghi chú", "Lệnh")
+    private val filters = listOf("Tất cả", "Kỷ Niệm", "Ghi chú", "Lệnh")
+
+    private var selectedColor = "#EC4899"
+    private var selectedFontIndex = 0
+    private var selectedFontSp = 22
+    private var selectedFilter = "Tất cả"
+    private var editingId: String? = null
+
+    private var lastDeleted: JSONObject? = null
+    private var lastDeletedIndex = 0
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val hideUndoRunnable = Runnable { llUndoBar.visibility = View.GONE }
+
+    private val notes = mutableListOf<JSONObject>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        try {
+            setContentView(R.layout.activity_notes)
+
+        val btnTogglePopup = android.widget.Button(this).apply {
+            text = if (isPopupEnabled()) "Popup: Bật" else "Popup: Tắt"
+            isAllCaps = false
+            setOnClickListener {
+                val next = !isPopupEnabled()
+                setPopupEnabled(next)
+                val overlayIntent = android.content.Intent(this@NotesActivity, FloatingOverlayService::class.java)
+                if (next) {
+                    try { startService(overlayIntent) } catch (_: Exception) {}
+                } else {
+                    stopService(overlayIntent)
+                }
+                text = if (next) "Popup: Bật" else "Popup: Tắt"
+                android.widget.Toast.makeText(
+                    this@NotesActivity,
+                    if (next) "Đã bật popup" else "Đã tắt popup",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        val contentRoot = findViewById<android.view.ViewGroup>(android.R.id.content)
+        fun findFirstHorizontalRow(v: android.view.View?): android.widget.LinearLayout? {
+            if (v is android.widget.LinearLayout && v.orientation == android.widget.LinearLayout.HORIZONTAL && v.childCount >= 2) {
+                return v
+            }
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) {
+                    val found = findFirstHorizontalRow(v.getChildAt(i))
+                    if (found != null) return found
+                }
+            }
+            return null
+        }
+        val topRow = findFirstHorizontalRow(contentRoot?.getChildAt(0))
+        if (topRow != null) {
+            btnTogglePopup.textSize = 12f
+            btnTogglePopup.setPadding(16, 4, 16, 4)
+            topRow.addView(btnTogglePopup, 0)
+        } else if (contentRoot?.getChildAt(0) is android.widget.LinearLayout) {
+            (contentRoot.getChildAt(0) as android.widget.LinearLayout).addView(btnTogglePopup, 0)
+        }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Lỗi mở Ghi chú: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+
+        tts = TextToSpeech(this, this)
+
+        tvFormTitle = findViewById(R.id.tvFormTitle)
+        etContent = findViewById(R.id.etNoteContent)
+        etSearch = findViewById(R.id.etSearchNote)
+        spFont = findViewById(R.id.spFont)
+        spTopic = findViewById(R.id.spTopic)
+        sbFontSize = findViewById(R.id.sbFontSize)
+        tvFontSizeLabel = findViewById(R.id.tvFontSizeLabel)
+        sbTtsSpeed = findViewById(R.id.sbTtsSpeed)
+        tvTtsSpeedLabel = findViewById(R.id.tvTtsSpeedLabel)
+        cbGlow = findViewById(R.id.cbGlow)
+        btnSaveNote = findViewById(R.id.btnSaveNote)
+        btnCancelEdit = findViewById(R.id.btnCancelEdit)
+        llColors = findViewById(R.id.llColors)
+        llFilterChips = findViewById(R.id.llFilterChips)
+        llUndoBar = findViewById(R.id.llUndoBar)
+        llContainer = findViewById(R.id.llNotesContainer)
+
+        findViewById<Button>(R.id.btnBackMain).setOnClickListener { finish() }
+        val btnLoop = findViewById<Button>(R.id.btnLoopTts)
+        btnLoop?.setOnClickListener {
+            loopTts = !loopTts
+            btnLoop.text = if (loopTts) "Lặp: Bật" else "Lặp: Tắt"
+            btnLoop.backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (loopTts) "#EC4899" else "#FCE7F3"))
+            btnLoop.setTextColor(if (loopTts) Color.WHITE else Color.parseColor("#9D174D"))
+            if (!loopTts) uiHandler.removeCallbacksAndMessages("tts_loop")
+        }
+        findViewById<Button>(R.id.btnStopTts).setOnClickListener {
+            uiHandler.removeCallbacksAndMessages("tts_loop")
+            tts?.stop()
+            Toast.makeText(this, "Đã dừng đọc", Toast.LENGTH_SHORT).show()
+        }
+
+        val fonts = listOf("Mặc định", "Thư pháp (Serif Italic)", "Code (Monospace)")
+        spFont.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, fonts)
+        spFont.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                selectedFontIndex = position
+                applyPreviewStyle()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        spTopic.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, topics)
+
+        sbFontSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                selectedFontSp = 16 + progress
+                tvFontSizeLabel.text = "${selectedFontSp}sp"
+                applyPreviewStyle()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        sbTtsSpeed.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                ttsSpeed = 0.5f + progress * 0.1f
+                tvTtsSpeedLabel.text = String.format(Locale.US, "%.1fx", ttsSpeed)
+                tts?.setSpeechRate(ttsSpeed)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        cbGlow.setOnCheckedChangeListener { _, _ -> applyPreviewStyle() }
+        buildColorPicker()
+        buildFilterChips()
+        applyPreviewStyle()
+        bindActions()
+        loadNotes()
+        renderNotes()
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val res = tts?.setLanguage(Locale("vi", "VN"))
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.language = Locale.getDefault()
+            }
+            tts?.setSpeechRate(ttsSpeed)
+            ttsReady = true
+        }
+    }
+
+    private fun bindActions() {
+        btnCancelEdit.setOnClickListener { clearEditMode() }
+        btnSaveNote.setOnClickListener {
+            val content = etContent.text.toString().trim()
+            if (content.isEmpty()) {
+                Toast.makeText(this, "Nhập nội dung trước khi lưu", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val now = SimpleDateFormat("HH:mm:ss d/M/yyyy", Locale.getDefault()).format(Date())
+            val topic = spTopic.selectedItem?.toString() ?: "Kỷ Niệm"
+            val existing = editingId?.let { id -> notes.find { it.optString("id") == id } }
+            if (existing != null) {
+                existing.put("topic", topic)
+                existing.put("time", "$now (đã sửa)")
+                existing.put("content", content)
+                existing.put("color", selectedColor)
+                existing.put("fontIndex", selectedFontIndex)
+                existing.put("fontSp", selectedFontSp)
+                existing.put("glow", cbGlow.isChecked)
+                Toast.makeText(this, "Đã cập nhật ghi chú", Toast.LENGTH_SHORT).show()
+            } else {
+                notes.add(0, JSONObject().apply {
+                    put("id", System.currentTimeMillis().toString())
+                    put("topic", topic); put("time", now); put("content", content)
+                    put("color", selectedColor); put("fontIndex", selectedFontIndex)
+                    put("fontSp", selectedFontSp); put("glow", cbGlow.isChecked); put("pinned", false)
+                })
+                Toast.makeText(this, "Đã lưu ghi chú", Toast.LENGTH_SHORT).show()
+            }
+            scheduleNoteAlarm(content)
+            saveNotes(); clearEditMode(); renderNotes()
+        }
+        findViewById<Button>(R.id.btnUndoDelete).setOnClickListener {
+            val restored = lastDeleted ?: return@setOnClickListener
+            notes.add(lastDeletedIndex.coerceIn(0, notes.size), restored)
+            lastDeleted = null; uiHandler.removeCallbacks(hideUndoRunnable); llUndoBar.visibility = View.GONE
+            saveNotes(); renderNotes()
+        }
+        findViewById<Button>(R.id.btnExportJson).setOnClickListener {
+            val arr = JSONArray(); notes.forEach { arr.put(it) }
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("notes_backup", arr.toString(2)))
+            Toast.makeText(this, "Đã sao lưu JSON vào clipboard", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnImportJson).setOnClickListener {
+            val raw = (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
+            if (raw.isEmpty()) return@setOnClickListener
+            try {
+                val arr = JSONArray(raw); notes.clear()
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { notes.add(it) }
+                saveNotes(); renderNotes()
+            } catch (_: Exception) { Toast.makeText(this, "JSON không hợp lệ", Toast.LENGTH_SHORT).show() }
+        }
+        etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) { renderNotes() }
+        })
+    }
+
+    private fun clearEditMode() {
+        editingId = null; etContent.setText(""); tvFormTitle.text = "Nội dung ghi chú"
+        btnSaveNote.text = "Lưu Ghi Chú"; btnCancelEdit.visibility = View.GONE
+    }
+
+    private fun startEditNote(item: JSONObject) {
+        editingId = item.optString("id"); etContent.setText(item.optString("content"))
+        val topicIdx = topics.indexOf(item.optString("topic", "Kỷ Niệm"))
+        if (topicIdx >= 0) spTopic.setSelection(topicIdx)
+        selectedColor = item.optString("color", "#EC4899"); selectedFontIndex = item.optInt("fontIndex", 0); selectedFontSp = item.optInt("fontSp", 22)
+        spFont.setSelection(selectedFontIndex); sbFontSize.progress = (selectedFontSp - 16).coerceIn(0, 18); cbGlow.isChecked = item.optBoolean("glow", true)
+        buildColorPicker(); applyPreviewStyle(); tvFormTitle.text = "Đang sửa ghi chú"; btnSaveNote.text = "Cập nhật ghi chú"; btnCancelEdit.visibility = View.VISIBLE
+    }
+
+    private fun buildFilterChips() {
+        llFilterChips.removeAllViews()
+        for (f in filters) {
+            val active = f == selectedFilter
+            llFilterChips.addView(Button(this).apply {
+                text = f; isAllCaps = false; textSize = 12f
+                setTextColor(if (active) Color.WHITE else Color.parseColor("#9D174D"))
+                backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (active) "#EC4899" else "#FCE7F3"))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply { marginEnd = dp(6) }
+                setOnClickListener { selectedFilter = f; buildFilterChips(); renderNotes() }
+            })
+        }
+    }
+
+    private fun buildColorPicker() {
+        llColors.removeAllViews()
+        for (hex in palette) {
+            llColors.addView(View(this).apply {
+                val size = dp(30)
+                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(8) }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL; setColor(Color.parseColor(hex))
+                    setStroke(dp(if (hex == selectedColor) 3 else 0), Color.parseColor("#111827"))
+                }
+                setOnClickListener { selectedColor = hex; buildColorPicker(); applyPreviewStyle() }
+            })
+        }
+    }
+
+
+    private fun formatStudySpannable(raw: String, baseSp: Int, fallbackColor: Int): CharSequence {
+        val sb = android.text.SpannableStringBuilder()
+        val cleanedRaw = raw.replace("\u200B", "").replace("\uFEFF", "").replace("\r\n", "\n").replace("\r", "\n")
+        val lines = cleanedRaw.lines()
+        val romanRegex = Regex("""^\s*(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\s]|$)""")
+        val numRegex = Regex("""^\s*\d+([.:)\s]|$)""")
+        val alphaRegex = Regex("""^\s*[a-zA-Z]([.):\s]|$)""")
+
+        lines.forEachIndexed { idx, line ->
+            val trimmed = line.trim()
+            val start = sb.length
+            sb.append(line)
+            val end = sb.length
+
+            if (trimmed.isNotEmpty() && end > start) {
+                when {
+                    romanRegex.containsMatchIn(trimmed) -> {
+                        val c = android.graphics.Color.parseColor("#7C3AED")
+                        sb.setSpan(android.text.style.ForegroundColorSpan(c), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.24f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    numRegex.containsMatchIn(trimmed) -> {
+                        val c = android.graphics.Color.parseColor("#DC2626")
+                        sb.setSpan(android.text.style.ForegroundColorSpan(c), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.12f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    alphaRegex.containsMatchIn(trimmed) -> {
+                        val c = android.graphics.Color.parseColor("#1D4ED8")
+                        sb.setSpan(android.text.style.ForegroundColorSpan(c), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.04f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    else -> {
+                        val bodyColor = android.graphics.Color.parseColor("#111827")
+                        sb.setSpan(android.text.style.ForegroundColorSpan(bodyColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+            }
+            if (idx < lines.lastIndex) sb.append("\n")
+        }
+        return sb
+    }
+
+    private fun applyTypeface(tv: TextView, idx: Int) = tv.setTypeface(
+        when (idx) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF },
+        if (idx == 1) Typeface.ITALIC else Typeface.NORMAL
+    )
 
     private fun applyPreviewStyle() {
         etContent.setTextColor(Color.parseColor(selectedColor)); etContent.textSize = selectedFontSp.toFloat()
@@ -280,7 +615,10 @@ private fun scheduleNoteAlarm(noteText: String) {
             val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(android.content.Intent.CATEGORY_OPENABLE)
                 type = "audio/*"
-                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                addFlags(
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                )
             }
             startActivityForResult(intent, pickBgmRequestCode)
         }
