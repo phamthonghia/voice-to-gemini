@@ -669,7 +669,7 @@ public class FloatingOverlayService extends Service {
             return;
         }
         try {
-            android.content.SharedPreferences prefs = getSharedPreferences("notes_prefs", MODE_PRIVATE);
+            android.content.SharedPreferences prefs = getSharedPreferences("savelenh_notes_prefs", MODE_PRIVATE);
             String raw = prefs.getString("notes_json", "[]");
             org.json.JSONArray arr = new org.json.JSONArray(raw);
             String now = new java.text.SimpleDateFormat("HH:mm:ss d/M/yyyy", java.util.Locale.getDefault())
