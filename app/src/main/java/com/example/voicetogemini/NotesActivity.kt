@@ -84,6 +84,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         try {
             setContentView(R.layout.activity_notes)
+        initBgmControls()
 
         val btnTogglePopup = android.widget.Button(this).apply {
             text = if (isPopupEnabled()) "Popup: Bật" else "Popup: Tắt"
@@ -591,6 +592,67 @@ private fun scheduleNoteAlarm(noteText: String) {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        attachBgmListeners()
+        if (bgmEnabled && bgmPlayer?.isPlaying != true && !bgmUriStr.isNullOrBlank()) {
+            startBgmPlayback()
+        }
+    }
+
+    private fun attachBgmListeners() {
+        val btnToggle = findViewById<android.widget.Button?>(R.id.btnToggleBgm)
+        val btnPick = findViewById<android.widget.Button?>(R.id.btnPickBgm)
+        val seekVol = findViewById<android.widget.SeekBar?>(R.id.sbBgmVolume)
+
+        btnToggle?.isEnabled = true
+        btnToggle?.isClickable = true
+        btnPick?.isEnabled = true
+        btnPick?.isClickable = true
+
+        btnToggle?.setOnClickListener {
+            bgmEnabled = !bgmEnabled
+            bgmPrefs.edit().putBoolean("bgm_enabled", bgmEnabled).apply()
+            updateBgmUi()
+            if (bgmEnabled) startBgmPlayback() else pauseBgmPlayback()
+        }
+
+        btnPick?.setOnClickListener {
+            android.widget.Toast.makeText(this, "Đang mở trình chọn nhạc...", android.widget.Toast.LENGTH_SHORT).show()
+            val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                type = "audio/*"
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            try {
+                startActivityForResult(intent, pickBgmRequestCode)
+            } catch (_: Exception) {
+                try {
+                    val fallback = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        type = "audio/*"
+                    }
+                    startActivityForResult(fallback, pickBgmRequestCode)
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(this, "Không mở được trình chọn nhạc", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        seekVol?.max = 100
+        seekVol?.progress = bgmVolume
+        seekVol?.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                bgmVolume = progress.coerceIn(0, 100)
+                bgmPrefs.edit().putInt("bgm_volume", bgmVolume).apply()
+                applyBgmVolume()
+                updateBgmUi()
+            }
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+    }
+
     private fun initBgmControls() {
         bgmEnabled = bgmPrefs.getBoolean("bgm_enabled", false)
         bgmVolume = bgmPrefs.getInt("bgm_volume", 20).coerceIn(0, 100)
@@ -619,10 +681,7 @@ private fun scheduleNoteAlarm(noteText: String) {
             val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(android.content.Intent.CATEGORY_OPENABLE)
                 type = "audio/*"
-                addFlags(
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                        android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                )
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             try {
                 startActivityForResult(intent, pickBgmRequestCode)
