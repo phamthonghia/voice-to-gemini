@@ -326,8 +326,8 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             val end = sb.length
 
             if (trimmed.isNotEmpty() && end > start) {
-                val isRoman = Regex("^(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\s]|$)").containsMatchIn(trimmed)
-                val isNumbered = Regex("^\d+([.:)\s]|$)").containsMatchIn(trimmed)
+                val isRoman = Regex("^(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\s]|$)").containsMatchIn(trimmed)
+                val isNumbered = Regex("^\\d+([.:)\\s]|$)").containsMatchIn(trimmed)
 
                 when {
                     isRoman -> {
@@ -516,7 +516,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
 private fun parseNoteAlarmMillis(text: String): Long? {
-        val regex = Regex("""\b([01]?\d|2[0-3])\s*(?:h|g|:)\s*([0-5]\d)?\b""", RegexOption.IGNORE_CASE)
+        val regex = Regex("""\b([01]?\\d|2[0-3])\\s*(?:h|g|:)\\s*([0-5]\\d)?\b""", RegexOption.IGNORE_CASE)
         val m = regex.find(text) ?: return null
         val hour = m.groupValues[1].toInt()
         val minute = m.groupValues[2].ifEmpty { "0" }.toInt()
