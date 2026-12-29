@@ -29,6 +29,29 @@ import java.util.Date
 import java.util.Locale
 
 class NotesActivity : Activity(), TextToSpeech.OnInitListener {
+    private var bgmPlayer: android.media.MediaPlayer? = null
+    private var bgmEnabled = false
+    private var bgmVolume = 20
+    private var bgmUriStr: String? = null
+    private val bgmPrefs by lazy { getSharedPreferences("notes_bgm_prefs", MODE_PRIVATE) }
+    private val pickBgmLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri ?: return@registerForActivityResult
+        try {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (_: SecurityException) {}
+        bgmUriStr = uri.toString()
+        bgmPrefs.edit().putString("bgm_uri", bgmUriStr).apply()
+        bgmEnabled = true
+        bgmPrefs.edit().putBoolean("bgm_enabled", true).apply()
+        updateBgmUi()
+        startBgmPlayback()
+    }
+
 
     private val prefsName = "savelenh_notes_prefs"
     private val prefsKey = "notes_json"
@@ -563,5 +586,88 @@ private fun scheduleNoteAlarm(noteText: String) {
         alarmManager.set(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi)
     }
 }
+
+
+    private fun initBgmControls() {
+        bgmEnabled = bgmPrefs.getBoolean("bgm_enabled", false)
+        bgmVolume = bgmPrefs.getInt("bgm_volume", 20).coerceIn(0, 100)
+        bgmUriStr = bgmPrefs.getString("bgm_uri", null)
+
+        val btnToggle = findViewById<android.widget.Button?>(R.id.btnToggleBgm)
+        val btnPick = findViewById<android.widget.Button?>(R.id.btnPickBgm)
+        val seekVol = findViewById<android.widget.SeekBar?>(R.id.sbBgmVolume)
+
+        seekVol?.max = 100
+        seekVol?.progress = bgmVolume
+        updateBgmUi()
+
+        btnToggle?.setOnClickListener {
+            bgmEnabled = !bgmEnabled
+            bgmPrefs.edit().putBoolean("bgm_enabled", bgmEnabled).apply()
+            updateBgmUi()
+            if (bgmEnabled) startBgmPlayback() else pauseBgmPlayback()
+        }
+
+        btnPick?.setOnClickListener {
+            pickBgmLauncher.launch(arrayOf("audio/*"))
+        }
+
+        seekVol?.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                bgmVolume = progress.coerceIn(0, 100)
+                bgmPrefs.edit().putInt("bgm_volume", bgmVolume).apply()
+                applyBgmVolume()
+                updateBgmUi()
+            }
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+
+        if (bgmEnabled) startBgmPlayback()
+    }
+
+    private fun updateBgmUi() {
+        findViewById<android.widget.Button?>(R.id.btnToggleBgm)?.text =
+            if (bgmEnabled) "Nhạc nền: Bật" else "Nhạc nền: Tắt"
+        findViewById<android.widget.TextView?>(R.id.tvBgmVolLabel)?.text = "$bgmVolume%"
+    }
+
+    private fun applyBgmVolume() {
+        val v = (bgmVolume / 100f).coerceIn(0f, 1f)
+        bgmPlayer?.setVolume(v, v)
+    }
+
+    private fun startBgmPlayback() {
+        val rawUri = bgmUriStr
+        if (rawUri.isNullOrBlank()) {
+            android.widget.Toast.makeText(this, "Hãy bấm Chọn nhạc", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            releaseBgmPlayback()
+            val uri = android.net.Uri.parse(rawUri)
+            bgmPlayer = android.media.MediaPlayer().apply {
+                setDataSource(this@NotesActivity, uri)
+                isLooping = true
+                prepare()
+                applyBgmVolume()
+                start()
+            }
+        } catch (_: Exception) {
+            android.widget.Toast.makeText(this, "Không mở được file nhạc đã chọn", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun pauseBgmPlayback() {
+        if (bgmPlayer?.isPlaying == true) bgmPlayer?.pause()
+    }
+
+    private fun releaseBgmPlayback() {
+        try {
+            bgmPlayer?.stop()
+            bgmPlayer?.release()
+        } catch (_: Exception) {}
+        bgmPlayer = null
+    }
 
 }
