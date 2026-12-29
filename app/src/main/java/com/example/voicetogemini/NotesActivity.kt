@@ -513,4 +513,48 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
     private fun setPopupEnabled(enabled: Boolean) {
         popupPrefs().edit().putBoolean("popup_enabled", enabled).apply()
     }
+
+private fun parseNoteAlarmMillis(text: String): Long? {
+    val m = Regex("""\b([01]?\d|2[0-3])\s*(?:h|:)\s*([0-5]\d)?\b""", RegexOption.IGNORE_CASE).find(text) ?: return null
+    val hour = m.groupValues[1].toInt()
+    val minute = m.groupValues[2].ifEmpty { "0" }.toInt()
+    val cal = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, hour)
+        set(java.util.Calendar.MINUTE, minute)
+        set(java.util.Calendar.SECOND, 0)
+        set(java.util.Calendar.MILLISECOND, 0)
+        if (timeInMillis <= System.currentTimeMillis()) {
+            add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }
+    }
+    return cal.timeInMillis
+}
+
+private fun scheduleNoteAlarm(noteText: String) {
+    val triggerAt = parseNoteAlarmMillis(noteText) ?: return
+    val alarmManager = getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
+    val reqCode = (noteText.hashCode() and 0x7fffffff)
+    val intent = android.content.Intent(this, NoteAlarmReceiver::class.java).apply {
+        putExtra("note_text", noteText)
+        putExtra("note_id", reqCode)
+    }
+    val pi = android.app.PendingIntent.getBroadcast(
+        this,
+        reqCode,
+        intent,
+        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+    )
+    try {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            alarmManager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi)
+        } else {
+            alarmManager.setExact(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi)
+        }
+        val fmt = java.text.SimpleDateFormat("HH:mm dd/MM", java.util.Locale.getDefault())
+        android.widget.Toast.makeText(this, "Đã hẹn báo thức lúc ${fmt.format(java.util.Date(triggerAt))}", android.widget.Toast.LENGTH_SHORT).show()
+    } catch (_: SecurityException) {
+        alarmManager.set(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi)
+    }
+}
+
 }

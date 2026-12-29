@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+<manifest
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.voicetogemini">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -34,5 +37,8 @@
             android:name=".NotesActivity"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+            <receiver
+            android:name=".NoteAlarmReceiver"
+            android:exported="false" />
     </application>
 </manifest>
