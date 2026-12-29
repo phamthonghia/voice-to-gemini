@@ -318,10 +318,9 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         val sb = android.text.SpannableStringBuilder()
         val cleanedRaw = raw.replace("\u200B", "").replace("\uFEFF", "").replace("\r\n", "\n").replace("\r", "\n")
         val lines = cleanedRaw.lines()
-        var currentSectionColor = android.graphics.Color.parseColor("#6B7280")
-        val romanRegex = Regex("^\\s*(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\\\s]|$)")
-        val numRegex = Regex("^\\s*\\\\d+([.:)\\\\s]|$)")
-        val alphaRegex = Regex("^\\s*[a-zA-Z]([.):\\\\s]|$)")
+        val romanRegex = Regex("^\s*(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\s]|$)")
+        val numRegex = Regex("^\s*\\d+([.:)\\s]|$)")
+        val alphaRegex = Regex("^\s*[a-zA-Z]([.):\\s]|$)")
 
         lines.forEachIndexed { idx, line ->
             val trimmed = line.trim()
@@ -332,28 +331,25 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             if (trimmed.isNotEmpty() && end > start) {
                 when {
                     romanRegex.containsMatchIn(trimmed) -> {
-                        val c = android.graphics.Color.parseColor("#16A34A")
+                        val c = android.graphics.Color.parseColor("#7C3AED")
                         sb.setSpan(android.text.style.ForegroundColorSpan(c), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.RelativeSizeSpan(1.24f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        currentSectionColor = c
                     }
                     numRegex.containsMatchIn(trimmed) -> {
                         val c = android.graphics.Color.parseColor("#DC2626")
                         sb.setSpan(android.text.style.ForegroundColorSpan(c), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        sb.setSpan(android.text.style.RelativeSizeSpan(1.08f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        currentSectionColor = c
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.12f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                     alphaRegex.containsMatchIn(trimmed) -> {
                         val c = android.graphics.Color.parseColor("#1D4ED8")
                         sb.setSpan(android.text.style.ForegroundColorSpan(c), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        sb.setSpan(android.text.style.RelativeSizeSpan(1.03f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        currentSectionColor = c
+                        sb.setSpan(android.text.style.RelativeSizeSpan(1.04f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                     else -> {
-                        val bodyColor = android.graphics.Color.parseColor("#6B7280")
+                        val bodyColor = android.graphics.Color.parseColor("#111827")
                         sb.setSpan(android.text.style.ForegroundColorSpan(bodyColor), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                 }
