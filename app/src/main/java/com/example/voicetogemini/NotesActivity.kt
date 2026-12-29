@@ -318,9 +318,9 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         val sb = android.text.SpannableStringBuilder()
         val cleanedRaw = raw.replace("\u200B", "").replace("\uFEFF", "").replace("\r\n", "\n").replace("\r", "\n")
         val lines = cleanedRaw.lines()
-        val romanRegex = Regex("^\s*(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\s]|$)")
-        val numRegex = Regex("^\s*\\d+([.:)\\s]|$)")
-        val alphaRegex = Regex("^\s*[a-zA-Z]([.):\\s]|$)")
+        val romanRegex = Regex("""^\s*(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\s]|$)""")
+        val numRegex = Regex("""^\s*\d+([.:)\s]|$)""")
+        val alphaRegex = Regex("""^\s*[a-zA-Z]([.):\s]|$)""")
 
         lines.forEachIndexed { idx, line ->
             val trimmed = line.trim()
