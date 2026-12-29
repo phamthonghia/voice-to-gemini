@@ -277,6 +277,19 @@ public class FloatingOverlayService extends Service {
         copyLp.leftMargin = dp(6);
         btnCopy.setOnClickListener(v -> copyCurrentText());
         actions.addView(btnCopy, copyLp);
+        android.widget.Button btnSaveAlarm = new android.widget.Button(this);
+        btnSaveAlarm.setText("Lưu + Giờ");
+        btnSaveAlarm.setAllCaps(false);
+        btnSaveAlarm.setTextSize(12f);
+        btnSaveAlarm.setTextColor(android.graphics.Color.WHITE);
+        btnSaveAlarm.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#D81B60")));
+        btnSaveAlarm.setOnClickListener(v -> saveNoteAndScheduleAlarmFromPopup(
+                tvContent != null && tvContent.getText() != null ? tvContent.getText().toString() : ""
+        ));
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        saveLp.setMarginStart(6);
+        actions.addView(btnSaveAlarm, saveLp);
         container.addView(actions, actionsLp);
 
         LinearLayout editActions = new LinearLayout(this);
@@ -628,4 +641,91 @@ public class FloatingOverlayService extends Service {
         if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
         super.onDestroy();
     }
+
+    private long parseNoteAlarmMillisJava(String text) {
+        if (text == null) return -1L;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("\\b([01]?\\d|2[0-3])\\s*(?:h|:)\\s*([0-5]\\d)?\\b", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(text);
+        if (!m.find()) return -1L;
+        int hour = Integer.parseInt(m.group(1));
+        String minStr = m.group(2);
+        int minute = (minStr == null || minStr.isEmpty()) ? 0 : Integer.parseInt(minStr);
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(java.util.Calendar.HOUR_OF_DAY, hour);
+        cal.set(java.util.Calendar.MINUTE, minute);
+        cal.set(java.util.Calendar.SECOND, 0);
+        cal.set(java.util.Calendar.MILLISECOND, 0);
+        if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        }
+        return cal.getTimeInMillis();
+    }
+
+    private void saveNoteAndScheduleAlarmFromPopup(String content) {
+        String trimmed = content == null ? "" : content.trim();
+        if (trimmed.isEmpty()) {
+            android.widget.Toast.makeText(this, "Chưa có nội dung để lưu", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences("notes_prefs", MODE_PRIVATE);
+            String raw = prefs.getString("notes_json", "[]");
+            org.json.JSONArray arr = new org.json.JSONArray(raw);
+            String now = new java.text.SimpleDateFormat("HH:mm:ss d/M/yyyy", java.util.Locale.getDefault())
+                    .format(new java.util.Date());
+            org.json.JSONObject item = new org.json.JSONObject();
+            item.put("id", String.valueOf(System.currentTimeMillis()));
+            item.put("topic", "Kỷ Niệm");
+            item.put("time", now);
+            item.put("content", trimmed);
+            item.put("color", "#D81B60");
+            item.put("fontIndex", 0);
+            item.put("fontSp", 22);
+            item.put("glow", false);
+            item.put("pinned", false);
+
+            org.json.JSONArray nextArr = new org.json.JSONArray();
+            nextArr.put(item);
+            for (int i = 0; i < arr.length(); i++) {
+                nextArr.put(arr.get(i));
+            }
+            prefs.edit().putString("notes_json", nextArr.toString()).apply();
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Lỗi lưu ghi chú: " + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        long triggerAt = parseNoteAlarmMillisJava(trimmed);
+        if (triggerAt > 0L) {
+            int reqCode = trimmed.hashCode() & 0x7fffffff;
+            android.content.Intent alarmIntent = new android.content.Intent(this, NoteAlarmReceiver.class);
+            alarmIntent.putExtra("note_text", trimmed);
+            alarmIntent.putExtra("note_id", reqCode);
+            android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(
+                    this,
+                    reqCode,
+                    alarmIntent,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE
+            );
+            android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am != null) {
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                        am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                    } else {
+                        am.setExact(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                    }
+                } catch (SecurityException se) {
+                    am.set(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                }
+            }
+            String fmt = new java.text.SimpleDateFormat("HH:mm dd/MM", java.util.Locale.getDefault())
+                    .format(new java.util.Date(triggerAt));
+            android.widget.Toast.makeText(this, "Đã lưu & hẹn giờ lúc " + fmt, android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(this, "Đã lưu ghi chú (không thấy giờ)", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
 }
