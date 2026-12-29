@@ -319,9 +319,9 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
         val cleanedRaw = raw.replace("\u200B", "").replace("\uFEFF", "").replace("\r\n", "\n").replace("\r", "\n")
         val lines = cleanedRaw.lines()
         var currentSectionColor = android.graphics.Color.parseColor("#6B7280")
-        val romanRegex = Regex("^\s*(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\s]|$)")
-        val numRegex = Regex("^\s*\\d+([.:)\\s]|$)")
-        val alphaRegex = Regex("^\s*[a-zA-Z]([.):\\s]|$)")
+        val romanRegex = Regex("^\\s*(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\\\s]|$)")
+        val numRegex = Regex("^\\s*\\\\d+([.:)\\\\s]|$)")
+        val alphaRegex = Regex("^\\s*[a-zA-Z]([.):\\\\s]|$)")
 
         lines.forEachIndexed { idx, line ->
             val trimmed = line.trim()
