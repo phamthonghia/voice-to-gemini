@@ -240,6 +240,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                 })
                 Toast.makeText(this, "Đã lưu ghi chú", Toast.LENGTH_SHORT).show()
             }
+            scheduleNoteAlarm(content)
             saveNotes(); clearEditMode(); renderNotes()
         }
         findViewById<Button>(R.id.btnUndoDelete).setOnClickListener {
