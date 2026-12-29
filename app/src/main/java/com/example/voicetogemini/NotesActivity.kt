@@ -349,8 +349,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                     }
                 }
             }
-            if (idx < lines.lastIndex) sb.append("
-")
+            if (idx < lines.lastIndex) sb.append("\n")
         }
         return sb
     }
