@@ -326,7 +326,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
             val end = sb.length
 
             if (trimmed.isNotEmpty() && end > start) {
-                val isRoman = Regex("^(I|II|III|IV|V|VI|VII|VIII|IX|X)([.:)\\s]|$)").containsMatchIn(trimmed)
+                val isRoman = Regex("^(M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3}))([.:)\\s]|$)").containsMatchIn(trimmed)
                 val isNumbered = Regex("^\\d+([.:)\\s]|$)").containsMatchIn(trimmed)
 
                 when {
@@ -491,7 +491,7 @@ class NotesActivity : Activity(), TextToSpeech.OnInitListener {
                 text = formatStudySpannable(content, spSize, baseColor)
                 textSize = spSize.toFloat()
                 applyTypeface(this, item.optInt("fontIndex", 0))
-                if (item.optBoolean("glow", true)) setShadowLayer(6f, 0f, 0f, Color.parseColor("#F9A8D4"))
+                if (item.optBoolean("glow", true)) setShadowLayer(2f, 0f, 0f, Color.parseColor("#F9A8D4"))
                 setPadding(0, dp(8), 0, dp(10))
             })
             val lp = LinearLayout.LayoutParams(0, dp(36), 1f)
